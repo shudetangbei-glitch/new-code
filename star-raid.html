@@ -489,9 +489,9 @@
       <b>飞行：</b>飞船会一直向前飞。手机在屏幕任意位置按住拖动：左右转向，往上推加速，往下拉减速；电脑用 A/D（或 ←/→）转向，W/S（或 ↑/↓）加速减速。<br>
       <b>射击：</b>自动瞄准前方的敌人开火，想打哪个就把机头转过去。屏幕边缘的箭头提示视野外的敌人。<br>
       <b>冲刺：</b>点右下角按钮或按空格向前冲刺；同时按住左/右会向侧面翻滚闪避。冲刺瞬间无敌，用来躲子弹。<br>
-      <b>强化：</b>每清完一波，从三张卡里选一张强化，同一局内可以叠加。每 5 波出现 BOSS，击败后可选稀有强化。<br>
+      <b>强化：</b>每清完一波，最多选择两项不同的强化，同一局内可以叠加。每 5 波出现 BOSS，击败后可选稀有强化。<br>
       <b>晶石：</b>击毁敌人掉落晶石，靠近自动吸取。战机被毁或撤离时，晶石存入机库，用来永久升级。<br>
-      <b>存档：</b>每选完一张强化会自动存档，下次打开可以从下一波继续。<br>
+      <b>存档：</b>选完本波强化后自动存档，下次打开可以从下一波继续。<br>
       <b>暂停：</b>点右上角 ⏸ 或按 Esc / P。
     </div>
     <button class="btn" id="helpClose" type="button">知道了</button>
@@ -1405,6 +1405,7 @@ const game = {
   kills: 0,
   runCrystals: 0,
   upgrades: {},
+  firstUpgradeId: null,
   rerollsLeft: 0,
   revivesLeft: 0,
   waveQueue: [],
@@ -2096,6 +2097,7 @@ window.addEventListener("keydown", (e) => {
   if (e.target && e.target.tagName === "INPUT") return;
   initAudio();
   if (game.mode === "picking" && ["Digit1", "Digit2", "Digit3"].includes(e.code)) {
+    if (e.repeat) return;
     const idx = Number(e.code.slice(5)) - 1;
     if (game.choices[idx]) pickUpgrade(game.choices[idx].id);
     return;
@@ -3105,11 +3107,14 @@ function saveRunSnapshot() {
   });
 }
 
+function canOfferUpgrade(u) {
+  return u.id !== game.firstUpgradeId &&
+    (game.upgrades[u.id] || 0) < u.max && (!u.cond || u.cond());
+}
 function rollChoices(bossReward) {
   const weights = bossReward ? { common: 0, rare: 60, epic: 40 } : { common: 60, rare: 30, epic: 12 };
   const eligible = UPGRADES.filter((u) =>
-    (game.upgrades[u.id] || 0) < u.max &&
-    (!u.cond || u.cond()) &&
+    canOfferUpgrade(u) &&
     (u.rarity !== "epic" || game.wave >= 3) &&
     weights[u.rarity] > 0);
   const picked = [];
@@ -3127,7 +3132,7 @@ function rollChoices(bossReward) {
   if (picked.length < 3) {
     for (const u of UPGRADES) {
       if (picked.length >= 3) break;
-      if (!picked.includes(u) && (game.upgrades[u.id] || 0) < u.max && (!u.cond || u.cond())) picked.push(u);
+      if (!picked.includes(u) && canOfferUpgrade(u)) picked.push(u);
     }
   }
   return picked;
@@ -3139,16 +3144,23 @@ function openUpgradePick() {
   pickups.length = 0;
   game.magnetAll = false;
   const bossReward = game.wave % 5 === 0;
+  game.firstUpgradeId = null;
   game.choices = rollChoices(bossReward);
+  if (!game.choices.length) {
+    finishUpgradePick();
+    return;
+  }
   game.mode = "picking";
   releaseJoystick();
   input.keys.clear();
-  $("pickTitle").textContent = bossReward ? "👑 BOSS 奖励 · 稀有强化" : "选择一项强化";
   $("pickSub").textContent = `第 ${game.wave} 波已清除 · 下一波：第 ${game.wave + 1} 波${(game.wave + 1) % 5 === 0 ? "（BOSS）" : ""}`;
   renderCards();
   showOverlay("upgradePick");
 }
 function renderCards() {
+  const title = game.wave % 5 === 0 ? "👑 BOSS 奖励" : "选择强化";
+  const remaining = game.firstUpgradeId ? 1 : Math.min(2, game.choices.length);
+  $("pickTitle").textContent = `${title} · 可选 ${remaining} 项`;
   const wrap = $("cards");
   wrap.innerHTML = "";
   game.choices.forEach((u, i) => {
@@ -3172,7 +3184,7 @@ function renderCards() {
 function pickUpgrade(id) {
   if (game.mode !== "picking") return;
   const u = UPGRADE_BY_ID[id];
-  if (!u || (game.upgrades[id] || 0) >= u.max) return;
+  if (!u || !game.choices.includes(u) || !canOfferUpgrade(u)) return;
   const oldMax = stats.maxHp, oldShield = stats.maxShield;
   game.upgrades[id] = (game.upgrades[id] || 0) + 1;
   stats = computeStats();
@@ -3181,6 +3193,20 @@ function pickUpgrade(id) {
   if (u.onPick) u.onPick();
   player.hp = Math.min(player.hp, stats.maxHp);
   sfx.upgrade();
+  if (!game.firstUpgradeId) {
+    game.firstUpgradeId = id;
+    game.choices = game.choices.filter(canOfferUpgrade);
+    if (!game.choices.length) game.choices = rollChoices(game.wave % 5 === 0);
+    if (game.choices.length) {
+      renderCards();
+      return;
+    }
+  }
+  finishUpgradePick();
+}
+function finishUpgradePick() {
+  game.firstUpgradeId = null;
+  game.choices = [];
   saveRunSnapshot();
   showOverlay(null);
   game.mode = "playing";
