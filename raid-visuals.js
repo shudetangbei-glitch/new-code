@@ -206,6 +206,176 @@ export function fighter(scene, glow) {
 }
 
 export const sectors = ["蔚蓝星域","赤焰星域","碎星墓场","雷暴星云","黑洞禁区"];
+// A scrolling flight corridor stays below the collision plane. All decoration
+// is batched and uses distance flown, including acceleration and dash.
+function flightLayer(scene, uniforms) {
+  const root = new T.Group();
+  scene.add(root);
+  const surface = new T.Mesh(new T.PlaneGeometry(360,240).rotateX(-Math.PI/2),
+    new T.ShaderMaterial({
+      uniforms, transparent:true, depthWrite:false,
+      vertexShader:`
+        varying vec2 ground;
+        void main(){
+          ground = position.xz + vec2(0.,-96.);
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        varying vec2 ground;
+        uniform float zone, travel, clock;
+        uniform sampler2D terrain;
+        void main(){
+          vec2 p = ground - vec2(0.,travel);
+          float edge = 1.-smoothstep(38.,155.,length(ground));
+          float x = abs(p.x);
+          vec3 col;
+          if(zone==0.){
+            vec2 tile = fract(p/vec2(3.,7.));
+            float gap=min(min(tile.x,1.-tile.x),min(tile.y,1.-tile.y));
+            float panel = fract(sin(dot(floor(p/vec2(3.,7.)),vec2(12.2,34.6)))*396.73);
+            col = vec3(.07,.115,.16)*(.55+.45*panel)*smoothstep(.0,.028,gap);
+            col += vec3(.12,.28,.37)*(1.-smoothstep(.0,.09,abs(x-6.)));
+            col += vec3(.28,.72,1.)*(1.-smoothstep(.04,.19,abs(x-5.6)))*step(.52,fract(p.y*.25));
+            float stripe=abs(fract((p.y-abs(p.x)*.55)/21.)-.5);
+            col+=vec3(.25,.37,.45)*(1.-smoothstep(.009,.027,stripe))*(1.-smoothstep(1.,2.9,x));
+            col+=vec3(.34,.16,.04)*step(7.3,x)*step(x,8.1)*step(.5,fract(p.y*.65+x));
+            col*=.68+.48*texture2D(terrain,p*.036).b;
+            edge *= 1.-smoothstep(10.,12.,x);
+          }else{
+            vec3 n=texture2D(terrain,p/vec2(128.,96.)).rgb;
+            if(zone==1.){
+              float fissure=abs(n.r-.47+.045*sin(clock+p.x*.7));
+              col=vec3(.16,.057,.041)*n.b+vec3(1.,.24,.025)*exp(-fissure*31.)*(.45+.55*n.g);
+              col+=vec3(.92,.13,.035)*pow(n.g,4.);
+            }else if(zone==3.){
+              vec3 storm=texture2D(terrain,p*.017+clock*.031+n.r*.17).rgb;
+              col=vec3(.3,.18,.58)*storm.g*n.g+vec3(.12,.17,.39)*n.r;
+              col+=vec3(.48,.51,.94)*pow(storm.r,5.)*(.5+.5*sin(clock*4.));
+            }else{
+              float r=length(vec2(p.x,ground.y-18.));
+              float flow=sin(1.4*r+atan(ground.y-18.,p.x)*6.-travel*.84+n.r*2.);
+              col=vec3(.65,.21,.065)*pow(.5+.5*flow,3.)*n.g+vec3(.16,.03,.045)*n.b;
+            }
+          }
+          gl_FragColor=vec4(col,edge*.87);
+        }`
+    }));
+  surface.position.set(0,-8,-96);
+  surface.renderOrder=-1;
+  root.add(surface);
+  const frame = new T.Object3D();
+  function batch(geo, material, count) {
+    const mesh = new T.InstancedMesh(geo, material, count);
+    mesh.frustumCulled=false;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    root.add(mesh);
+    return mesh;
+  }
+  const towers=batch(box,new T.MeshStandardMaterial({color:0x48586c,roughness:.44,metalness:.42}),168);
+  const beacon=batch(box,new T.MeshBasicMaterial({color:0x75e8ff}),96);
+  const rocks=batch(new T.DodecahedronGeometry(1,1),new T.MeshStandardMaterial({
+    color:0x615649,flatShading:true,roughness:.94}),72);
+  const traces=batch(box,new T.MeshBasicMaterial({transparent:true,opacity:.48,
+    depthWrite:false,blending:T.AdditiveBlending}),122);
+  const bolts=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({
+    color:0xb9dcff,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+  const points=new T.BufferAttribute(new Float32Array(6*24*3*3),3);
+  bolts.geometry.setAttribute("position",points);
+  bolts.frustumCulled=false;
+  root.add(bolts);
+  function instance(mesh,x,y,z,w,h,d,roll=0,pitch=0){
+    frame.position.set(x,y,z);
+    frame.scale.set(w,h,d);
+    frame.rotation.set(pitch,0,roll);
+    frame.updateMatrix();
+    mesh.setMatrixAt(mesh.count++,frame.matrix);
+  }
+  const noise=i=>Math.abs(Math.sin(i*163.23+17.38)*378.42)%1;
+  let distance=0, seconds=0;
+  return (wave,player,dt,low,heading)=>{
+    root.visible=wave>0;
+    if(!root.visible) {distance=seconds=0;return;}
+    const zone=uniforms.zone.value;
+    const speed=Math.hypot(player.vx,player.vz);
+    distance+=dt*speed*3.4;
+    seconds+=dt;
+    uniforms.travel.value=distance;
+    uniforms.clock.value=seconds;
+    root.position.set(player.x,0,player.z);
+    root.rotation.y=-heading-Math.PI/2;
+    surface.visible=zone!==2;
+    towers.count=beacon.count=rocks.count=traces.count=0;
+    root.rotation.y-=player.turn*.18;
+    const bank=player.turn*1.6;
+    if(zone===0 || zone===2) {
+      for(let i=0;i<12;i++){
+        const z=(distance+i*14)%168-146;
+        for(const side of sides) {
+          const wreck=zone===2;
+          const variation=noise(i+side*7);
+          const x=side*(wreck?14+variation*10:11+variation*1.6)+bank;
+          const y=wreck?-9+noise(i+33)*3:-5.8;
+          const angle=wreck?seconds*.17+i:side*.18;
+          if(!wreck){
+            const h=2+variation*5;
+            instance(towers,x+side*3,y,z,3,h*2,11,-angle);
+            instance(towers,x+side*3,y+h,z,3.7,.6,10);
+            instance(towers,x+side*3,y+h+1,z,1,2,4);
+            instance(beacon,x+side*1.32,y+h-.53,z,.12,.22,8);
+            instance(beacon,x-side*2.1,y-.65,z,.13,.18,8);
+          }
+          instance(towers,x,y,z,2.5,wreck?6:5,9,angle);
+          instance(towers,x,y-2,z,5,2,12,angle);
+          instance(towers,x,y+1,z,1.2,6,2.4,angle);
+          instance(beacon,x-side*1.28,y+1,z,.18,.25,6,angle);
+          instance(beacon,x,y+4,z,1.24,.18,2.5,angle);
+        }
+      }
+    }
+    if(zone===1 || zone===2){
+      rocks.material.color.setHex(zone===1?0x583124:0x85796e);
+      for(let i=0;i<(low?34:72);i++){
+        const z=(distance*.86+noise(i)*150)%150-126;
+        const side=i%2?1:-1;
+        const r=1+noise(i+72)*4;
+        const x=side*(10+noise(i+210)*30)+bank;
+        const y=zone===1?-9:-7-noise(i+52)*13;
+        const fieldX=zone===2 && i%3===0 ? x*.24 : x;
+        instance(rocks,fieldX,y,z,r,zone===1?r*1.8:r*.83,r*1.35,i+seconds*.08,i*.3);
+      }
+    }
+    bolts.visible=zone===3;
+    if(bolts.visible){
+      const beat=Math.floor(seconds*1.25);
+      bolts.material.opacity=.24+.7*Math.exp(-6*(seconds*1.25-beat));
+      for(let k=0;k<3;k++){
+        const center=(k%2?1:-1)*(10+noise(beat+k)*11);
+        let x=center,y=22,z=-32-k*22;
+        for(let j=0;j<24;j++){
+          const n=(k*24+j)*6;
+          const offset=.055;
+          for(let m=0;m<3;m++) points.setXYZ(n+m*2,x+offset*m,y,z);
+          x=.7*x+.3*center+3.7*(noise(j+beat*17+k)-.5);
+          y-=1.36;
+          z+=.87;
+          for(let m=0;m<3;m++) points.setXYZ(n+m*2+1,x+offset*m,y,z);
+        }
+      }
+      points.needsUpdate=true;
+    }
+    traces.material.color.setHex([0xb8e5ff,0xff9e46,0xffdbac,0xa9baff,0xffb66a][zone]);
+    const boost=player.dashT>0;
+    for(let i=0;i<(low?62:122);i++){
+      const z=(distance*1.43+noise(i)*92)%92-72;
+      const x=(i%2?1:-1)*(3.5+noise(i+64)*17)+bank;
+      const y=-6+noise(i+143)*15;
+      const length=(boost?6:1.1)*(.3+noise(i+233))*Math.min(2,speed/11);
+      instance(traces,x,y,z,.046,.046,length);
+    }
+    for(const mesh of [towers,beacon,rocks,traces]) mesh.instanceMatrix.needsUpdate=true;
+  };
+}
+
 export function systemView(sky, scene, sun) {
   const loader = new T.TextureLoader();
   const space=loader.load("./raid-sky.webp");
@@ -218,8 +388,8 @@ export function systemView(sky, scene, sun) {
   scene.add(rim);
   sun.intensity=3.9;
   const terrain=loader.load("./raid-terrain.webp");
-  terrain.wrapS=T.RepeatWrapping;
-  const uniforms={terrain:{value:terrain}, tint:{value:new T.Color()},zone:{value:0}};
+  terrain.wrapS=terrain.wrapT=T.MirroredRepeatWrapping;
+  const uniforms={travel:{value:0},clock:{value:0},terrain:{value:terrain}, tint:{value:new T.Color()},zone:{value:0}};
   const vertexShader=`
     varying vec3 n;
     varying vec3 eye;
@@ -318,8 +488,41 @@ export function systemView(sky, scene, sun) {
   armor.finish().material.fog=false;
   windows.finish().material.fog=false;
   fleet.rotation.set(.16,-.68,-.17);
+  const updateFlight=flightLayer(scene,uniforms);
+  const horizon=new T.Mesh(new T.PlaneGeometry(1120,655),new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,
+    vertexShader:`
+      varying vec2 uv0;
+      void main(){
+        uv0=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 uv0;
+      uniform float clock;
+      uniform sampler2D terrain;
+      void main(){
+        vec2 p=(uv0-.5)*vec2(3.42,2.);
+        float r=length(p);
+        float a=atan(p.y,p.x);
+        float bend=.33*exp(-p.x*p.x*6.);
+        float line=abs(p.y-bend);
+        float glow=.045/(line+.023);
+        glow+=.02/(abs(r-.34)+.008);
+        glow+=.014/(abs(p.y+bend*.89)+.015);
+        float f=texture2D(terrain,vec2(cos(a-clock*.18)*.72,r*2.-clock*.12)).g;
+        glow*=.55+.75*f;
+        vec3 light=vec3(1.,.49,.18)*glow+vec3(.44,.48,.5)*glow*glow;
+        float core=1.-smoothstep(.31,.337,r);
+        float alpha=(1.-smoothstep(.56,1.6,r))*(1.-smoothstep(.58,.96,abs(p.y)));
+        gl_FragColor=vec4(light*(1.-core),alpha*max(core,min(1.,glow*4.)));
+      }`
+  }));
+  horizon.position.set(0,113,-670);
+  horizon.rotation.z=.21;
+  sky.add(horizon);
   let current=-1;
-  return (wave,player,dt,low)=>{
+  return (wave,player,dt,low,heading)=>{
     const group=Math.floor(Math.max(0,wave-1)/10);
     const index=group%5;
     if(current!==group){
@@ -329,7 +532,9 @@ export function systemView(sky, scene, sun) {
       dome.material.color.setHex([0xe2edff,0xff996f,0xc2bfb6,0xde98ff,0xff8062][index]);
       dome.rotation.y=group*1.37;
       rim.color.copy(uniforms.tint.value).lerp(new T.Color(0xffffff),.36);
-      disc.visible=index!==1 && index!==3;
+      disc.visible=index===0;
+      world.visible=index<=2;
+      horizon.visible=index===4;
       world.scale.setScalar([1,.89,.72,1.08,.68][index]);
       disc.scale.copy(world.scale);
     }
@@ -337,15 +542,20 @@ export function systemView(sky, scene, sun) {
       world.position.set(-488,-152,-490);
       disc.position.copy(world.position);
     }else{
-      world.position.set(-124,119,-650);
+      if(index===1) world.position.set(186,228,-562);
+      else if(index===2) world.position.set(-248,189,-810);
+      else world.position.set(-124,119,-650);
       disc.position.copy(world.position);
     }
     corona.position.copy(world.position);
     corona.scale.copy(world.scale);
-    corona.visible=!low;
+    corona.visible=world.visible && !low;
     world.rotation.y+=dt*.006;
-    fleet.visible=!low && wave>0;
-    fleet.position.set(82+36*Math.sin(player.x*.003+group),13+group%3*9,-195+42*Math.sin(player.z*.005));
+    updateFlight(wave,player,dt,low,heading);
+    fleet.visible=wave>0 && (index===0 || index===2);
+    const phase=uniforms.clock.value*.19;
+    fleet.rotation.z=index===2 ? .96+phase*.28 : -.17;
+    fleet.position.set(114*Math.cos(phase),index===2 ? 33 : 20,-211+34*Math.sin(phase));
   };
 }
 

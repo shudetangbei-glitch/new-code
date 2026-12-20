@@ -550,7 +550,7 @@
   }, 15000);
 </script>
 <script type="module">
-import {fighter, systemView, sectors, bossArmor, interceptor} from "./raid-visuals.js";
+import {fighter, systemView, sectors, bossArmor, interceptor} from "./raid-visuals.js?v=flight3";
 import * as THREE from "./vendor/three/three.module.min.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1729,6 +1729,7 @@ function spawnEnemy(type, x, z, elite) {
   const hp = def.hp * waveHpMul(game.wave) * (elite ? 3.2 : 1);
   const e = {
     type, def, x, z, vx: 0, vz: 0, hp, maxHp: hp,
+    entrySide: Math.sign((x-player.x)*Math.sin(player.heading)-(z-player.z)*Math.cos(player.heading)) || 1,
     r: def.r * 1.25 * (elite ? 1.3 : 1),
     speed: def.speed * (1 + Math.min(0.25, (game.wave - 1) * 0.012) + 0.35 * late(game.wave)) * (1 + (Math.pow(clamp(stats.speed / 15, 1, 1.6), 0.6) - 1) * late(game.wave)) * (elite ? 0.9 : 1),
     dmg: def.dmg * waveDmgMul(game.wave),
@@ -2279,7 +2280,15 @@ function updateEnemies(dt) {
     let tx = 0, tz = 0, accel = 4;
     switch (e.type) {
       case "drone":
-      case "swarm":
+      case "swarm": {
+        // Cross the player's nose on entry, then ease back to normal pursuit.
+        const entry = clamp((dist-21)/23,0,1);
+        const cross = -e.entrySide * entry * (e.type==="swarm"?10:7);
+        const approach = e.speed * (1+entry*.65);
+        tx = ux*approach-uz*cross;
+        tz = uz*approach+ux*cross;
+        break;
+      }
       case "tank":
         tx = ux * e.speed;
         tz = uz * e.speed;
@@ -3001,6 +3010,7 @@ function updateCamera(dt) {
   shake *= Math.exp(-6 * dt);
   camera.position.set(cam.x - hx * back + sx, up + sz * 0.5, cam.z - hz * back + sz);
   camera.lookAt(cam.x + hx * 20 + sx * 0.5, 0, cam.z + hz * 20 + sz * 0.5);
+  camera.rotateZ(-player.turn*.084);
   setFov((portrait ? 74 : 62) + (player.throttle - 1) * 14 + warpTime*19 + (player.dashT>0 ? 9 : 0), dt);
 }
 
@@ -3606,7 +3616,8 @@ function updateAsteroids(dt) {
     dummy.updateMatrix();
     asteroidMesh.setMatrixAt(i, dummy.matrix);
   }
-  asteroidMesh.count=Math.round(AST_N*(quality===1 || perf.drops>0 ? .45 : 1));
+  const inSpace=game.mode==="menu" || game.mode==="hangar" || Math.floor((game.wave-1)/10)%5===2;
+  asteroidMesh.count=inSpace ? Math.round(AST_N*(quality===1 || perf.drops>0 ? .45 : 1)) : 0;
   asteroidMesh.instanceMatrix.needsUpdate = true;
 }
 function resize() {
@@ -3698,7 +3709,9 @@ function stepFrame(dt, now, frameSeconds) {
   drawFrame(dt, now);
   updateCamera(dt);
   sky.position.copy(camera.position);
-  updateSystem(game.mode==="menu" || game.mode==="hangar" ? 0 : game.wave,player,dt,quality===1 || perf.drops>0);
+  const inHangar = game.mode === "menu" || game.mode === "hangar";
+  const flightDt = game.mode === "playing" || inHangar ? dt : 0;
+  updateSystem(inHangar ? 0 : game.wave, player, flightDt, quality === 1 || perf.drops > 0, cam.heading);
   updateDust(player.x, player.z);
   updateAsteroids(dt);
   drawRadar();
