@@ -560,7 +560,7 @@ async function loadEngine(retry) {
   const suffix = retry ? "retry=" + Date.now() : "";
   return Promise.all([
     import("./vendor/three/three.module.min.js" + (retry ? "?" + suffix : "")),
-    import("./raid-visuals.js?v=orbit4" + (retry ? "&" + suffix : ""))
+    import("./raid-visuals.js?v=interceptors5" + (retry ? "&" + suffix : ""))
   ]);
 }
 let failure = "引擎资源下载失败，请检查网络后重试";
@@ -1508,29 +1508,22 @@ const ENEMY_TYPES = {
   tank: { hp: 170, speed: 3.6, r: 1.9, dmg: 22, score: 50, crystals: 4, color: 0x9ae62e },
   orbiter: { hp: 70, speed: 7, r: 1.3, dmg: 12, score: 35, crystals: 3, color: 0x2ee6c8 },
 };
-const ENEMY_GEO = {
-  drone: new THREE.OctahedronGeometry(1.0).scale(1, 0.65, 1),
-  swarm: new THREE.TetrahedronGeometry(0.75),
-  shooter: new THREE.CylinderGeometry(1.15, 1.15, 0.5, 6),
-  dasher: new THREE.ConeGeometry(0.85, 2.3, 4).rotateX(-Math.PI / 2),
-  tank: new THREE.IcosahedronGeometry(1.9, 0),
-  orbiter: new THREE.TorusGeometry(1.1, 0.35, 6, 14).rotateX(Math.PI / 2),
+const enemyModels = {};
+const hullOptions = {
+  vertexColors: true, metalness: .49, roughness: .39,
+  map: ship.armorMaterial.map, envMap: ship.armorMaterial.envMap, envMapIntensity: .85,
 };
-for(const [type,def] of Object.entries(ENEMY_TYPES)) {
-  if(type!=="orbiter") ENEMY_GEO[type]=interceptor(def.r,type);
-}
-const ENEMY_MAT = {};
-const ELITE_MAT = {};
+const enemyHull = new THREE.MeshStandardMaterial(hullOptions);
+const eliteHull = new THREE.MeshStandardMaterial({...hullOptions, color:0xffce74, emissive:0x351700});
+const hitHull = new THREE.MeshStandardMaterial({...hullOptions, emissive:0x964831});
 for (const [type, def] of Object.entries(ENEMY_TYPES)) {
   def.col = new THREE.Color(def.color);
-  ENEMY_MAT[type] = new THREE.MeshStandardMaterial({ vertexColors:type!=="orbiter", color: def.color, emissive: def.color, emissiveIntensity: 0.19, metalness: 0.3, roughness: 0.45, flatShading: true });
-  ELITE_MAT[type] = new THREE.MeshStandardMaterial({ color: 0xffd36b, emissive: 0xffa31a, emissiveIntensity: 0.9, metalness: 0.5, roughness: 0.3, flatShading: true });
+  enemyModels[type] = interceptor(def.r,type);
 }
-const FLASH_MAT = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const meshPool = {};
 function acquireEnemyMesh(type) {
   const pool = meshPool[type] || (meshPool[type] = []);
-  const m = pool.pop() || new THREE.Mesh(ENEMY_GEO[type], ENEMY_MAT[type]);
+  const m = pool.pop() || new THREE.Mesh(enemyModels[type].geometry, enemyHull);
   scene.add(m);
   return m;
 }
@@ -1770,7 +1763,8 @@ function spawnEnemy(type, x, z, elite) {
     fireT: rand(1, 2.5), strafe: Math.random() < 0.5 ? 1 : -1, lockX: 0, lockZ: 0, dead: false,
   };
   e.mesh = acquireEnemyMesh(type);
-  e.baseMat = elite ? ELITE_MAT[type] : ENEMY_MAT[type];
+  e.baseMat = elite ? eliteHull : enemyHull;
+  e.mesh.rotation.set(0,Math.atan2(x-player.x,z-player.z),0,"YXZ");
   e.mesh.material = e.baseMat;
   e.vis = 1.45 * (elite ? 1.3 : 1);
   e.mesh.scale.setScalar(e.vis);
@@ -2461,6 +2455,7 @@ function updateEnemies(dt) {
       e.state = "approach";
       e.stateT = 0;
       e.orbitA = undefined;
+      e.mesh.rotation.set(0,Math.atan2(e.x-player.x,e.z-player.z),0,"YXZ");
     }
     const dx = player.x - e.x, dz = player.z - e.z;
     const dist = Math.hypot(dx, dz) || 0.001;
@@ -2475,16 +2470,18 @@ function updateEnemies(dt) {
     }
     const m = e.mesh;
     m.position.set(e.x, 0.6 + Math.sin(e.t * 3) * 0.12, e.z);
-    if (e.type === "dasher") m.rotation.y = Math.atan2(-e.vx, -e.vz) || m.rotation.y;
-    else if (e.type === "orbiter") m.rotation.y += dt * 4;
-    else if (e.type === "shooter") m.rotation.y = Math.atan2(-dx, -dz);
-    else {
-      m.rotation.y += dt * (e.type === "swarm" ? 5 : 1.6);
-      m.rotation.x = Math.sin(e.t) * 0.3;
-    }
-    if (e.type === "dasher" && e.state === "charge") m.scale.setScalar(e.vis * (1 + Math.sin(e.t * 40) * 0.12));
-    else if (e.type === "dasher") m.scale.setScalar(e.vis);
-    const want = e.flash > 0 ? FLASH_MAT : e.baseMat;
+    const charging = e.type === "dasher" && e.state === "charge";
+    const tracking = e.type === "shooter" || charging || Math.hypot(e.vx,e.vz)<.2;
+    const yaw = tracking ? Math.atan2(-dx,-dz) : Math.atan2(-e.vx,-e.vz);
+    const turn = Math.sin(yaw-m.rotation.y);
+    const response = 1-Math.exp(-(e.type==="tank"?4:10)*dt);
+    m.rotation.y = lerpAngle(m.rotation.y,yaw,response);
+    const lateral = (e.vx*Math.cos(yaw)-e.vz*Math.sin(yaw))/20;
+    const bank = clamp(turn*1.35-lateral*.52,-.86,.86);
+    m.rotation.z += (bank*(e.type==="tank" ? .32 : 1)-m.rotation.z)*response;
+    const pitch = charging ? -.1 : .045*Math.cos(e.t*3);
+    m.rotation.x += (pitch-m.rotation.x)*response;
+    const want = e.flash > 0 ? hitHull : e.baseMat;
     if (m.material !== want) m.material = want;
   }
 }
@@ -2921,6 +2918,30 @@ function updateEffects(dt) {
 }
 
 // ---------- Rendering helpers ----------
+const exhaust = new THREE.Color(0xff6326);
+const hotCore = new THREE.Color(0xffdec2);
+const lightPoint = new THREE.Vector3();
+function drawEnemyLights(e) {
+  const mesh = e.mesh;
+  const model = enemyModels[e.type];
+  const tint = e.elite ? COL.gold : e.def.col;
+  const charging = e.state === "charge";
+  const pulse = charging ? 1.5+.6*Math.sin(e.t*29) : 1;
+  mesh.updateMatrix();
+  lightPoint.copy(model.sensor).applyMatrix4(mesh.matrix);
+  frameGlow.push(lightPoint.x,lightPoint.y,lightPoint.z,tint,e.def.r*(charging ? 1.6 : .96)*pulse,.82);
+  frameGlow.push(lightPoint.x,lightPoint.y,lightPoint.z,hotCore,e.def.r*.32,.85);
+  const power = e.state === "dash" ? 2.4 : clamp(Math.hypot(e.vx,e.vz)/e.speed,.35,1.4);
+  for (const nozzle of model.nozzles) {
+    lightPoint.copy(nozzle).applyMatrix4(mesh.matrix);
+    frameGlow.push(lightPoint.x,lightPoint.y,lightPoint.z,exhaust,e.r*1.04*power,.94);
+    lightPoint.copy(nozzle);
+    lightPoint.z+=.37*power*e.def.r;
+    lightPoint.applyMatrix4(mesh.matrix);
+    frameGlow.push(lightPoint.x,lightPoint.y,lightPoint.z,exhaust,e.r*.72*power,.5);
+  }
+}
+
 function drawFrame(dt, now) {
   drawShards(game.mode==="paused"?0:dt);
   frameGlow.begin();
@@ -2941,7 +2962,7 @@ function drawFrame(dt, now) {
     if (e.type === "boss") {
       frameGlow.push(e.x, e.mesh.position.y, e.z, e.mesh.userData.baseEmissive, 19, e.enraged ? 0.45 : 0.3);
     } else {
-      frameGlow.push(e.x, 0.3, e.z, e.elite ? COL.gold : e.def.col, e.r * 3.6, e.elite ? 0.5 : 0.34);
+      drawEnemyLights(e);
     }
   }
   for (const m of orbitalMeshes) if (m.visible) frameGlow.push(m.position.x, 0.7, m.position.z, COL.cyan, 1.38, 0.62);

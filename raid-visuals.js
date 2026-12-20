@@ -202,7 +202,7 @@ function fighter(scene, glow) {
   aura.scale.set(8,5,1);
   aura.position.y=-.42;
   body.add(aura);
-  return {root,body,flames,shieldBubble,jets,fins,weapons,impact,aura};
+  return {root,body,flames,shieldBubble,jets,fins,weapons,impact,aura,armorMaterial:armor.material};
 }
 
 const sectors = ["蔚蓝星域","赤焰星域","碎星墓场","雷暴星云","黑洞禁区"];
@@ -568,20 +568,145 @@ function bossArmor(g, type, color) {
   lights.finish();
 }
 
-function interceptor(r,type) {
-  const parts=assembly(new T.Group());
-  const swept=type==="dasher" || type==="swarm";
-  const height=type==="tank"?.86:.44;
-  parts.part(steel,0,0,0,.77,height,1.36);
-  for(const side of sides) {
-    parts.part(white,side*.57,0,.06,.39,.26,swept?1.7:1.16,0,side*(swept?.48:-.28),side*.32);
-    parts.part(dark,side*.68,0,.21,.17,.17,1.15,0,0,0,barrel);
-    parts.part(white,side*.68,0,-.42,.13,.13,.24,0,0,0,barrel);
+// Faceted hull sections run from nose to tail. Each row describes
+// longitudinal position, half-width, half-height and vertical offset.
+function fuselage(sections) {
+  const vertices = [], uvs = [];
+  const outline = [[-.6,1],[-1,.32],[-.9,-.55],[-.46,-1],[.46,-1],[.9,-.55],[1,.32],[.6,1]];
+  const rings = sections.map(([z,w,h,y=0]) => outline.map(([x,v])=>[x*w,y+v*h,z]));
+  function triangle(a,b,c) {
+    vertices.push(...a,...b,...c);
+    for (const p of [a,b,c]) uvs.push(p[0]+.5*p[1],p[2]);
   }
-  if(type==="shooter") parts.part(white,0,.29,-.32,.21,.26,1.58);
+  for (let i=0;i<8;i++) {
+    const j=(i+1)%8;
+    for (let k=1;k<rings.length;k++) {
+      const a=rings[k-1], b=rings[k];
+      triangle(a[i],a[j],b[i]);
+      triangle(b[i],a[j],b[j]);
+    }
+    const nose=rings[0], tail=rings[rings.length-1];
+    triangle([0,sections[0][3] || 0,nose[i][2]],nose[j],nose[i]);
+    triangle([0,sections[sections.length-1][3] || 0,tail[i][2]],tail[i],tail[j]);
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
+  return geometry;
+}
+
+const airframes = {
+  drone: {
+    hull:[[-1.12,.07,.05],[-.42,.31,.18],[.36,.36,.24],[.83,.23,.15]],
+    wing:[[.19,-.58],[1.24,.45],[1.19,.76],[.42,.51],[.21,.69]],
+    engine:[.43,.76,.14], trim:0xe34d36
+  },
+  swarm: {
+    hull:[[-.81,.08,.1],[-.3,.32,.23],[.19,.38,.29],[.7,.18,.14]],
+    wing:[[.16,-.21],[.98,-.88],[.86,.15],[.28,.48]],
+    engine:[.28,.54,.12], trim:0xb43d66
+  },
+  shooter: {
+    hull:[[-.81,.14,.1],[-.44,.31,.21],[.43,.43,.28],[.82,.28,.17]],
+    wing:[[.18,-.33],[1.28,-.13],[1.21,.25],[.58,.65],[.26,.54]],
+    engine:[.48,.78,.16], trim:0x9562cb
+  },
+  dasher: {
+    hull:[[-1.68,.025,.04],[-.3,.24,.18],[.62,.36,.25],[1.02,.26,.23]],
+    wing:[[.1,-.88],[.96,1.18],[.4,.84],[.17,.87]],
+    engine:[.28,1.08,.19], trim:0xf46c21
+  },
+  tank: {
+    hull:[[-.91,.33,.15],[-.61,.51,.32],[.41,.56,.38],[.91,.38,.26]],
+    wing:[[.29,-.61],[1.04,-.46],[1.15,.32],[.83,.76],[.34,.88]],
+    engine:[.72,.81,.22], trim:0xb0ab45
+  },
+  orbiter: {
+    hull:[[-.97,.12,.12],[-.27,.37,.24],[.24,.37,.24],[.75,.2,.15]],
+    wing:[[.2,-.37],[.73,-.72],[1.14,-.4],[1.26,.18],[.89,.81],[.65,.69],[.91,.05],[.73,-.3],[.29,.29]],
+    engine:[.51,.47,.13], trim:0x1da59b
+  }
+};
+
+function interceptor(r,type) {
+  const {hull,wing,engine,trim}=airframes[type];
+  const [ex,ez,er]=engine;
+  const group=new T.Group();
+  const parts=assembly(group);
+  const add=parts.part;
+  const heavy=type==="tank";
+  const light=type==="swarm";
+  const top=heavy ? .33 : .22;
+  const alloy=heavy?0x858b88:0xabb5bf;
+  const graphite=0x344454;
+  const glass=0x22516b;
+  const tube=new T.CylinderGeometry(1,1,1,8).rotateX(Math.PI/2).toNonIndexed();
+  add(graphite,0,0,0,1,1,1,0,0,0,fuselage(hull));
+  add(alloy,0,.055,0,.89,1,.94,0,0,0,fuselage(hull));
+  const canopy=fuselage([[-.64,.055,.025],[-.24,.176,.135,.05],[.08,.155,.122,.06],[.24,.098,.055]]);
+  add(glass,0,top,-.02,heavy?1.52:1,1,light?.73:1,0,0,0,canopy);
+  add(trim,0,top+.045,.39,.13,.055,.36);
+  const brace=heavy ? .51 : .403;
+  add(steel,0,brace,-.12,heavy ? .49 : .32,.024,.032);
+  add(steel,0,brace+.012,-.12,.019,.019,.29,.06);
+  const nozzles=[];
+  for(const s of sides) {
+    const shape=plate(wing.map(([x,z])=>[s*x,z]));
+    const bank=s*(light ? .52 : heavy ? .04 : .14);
+    add(graphite,0,-.075,0,1,heavy ? .21 : .091,1,0,0,bank,shape);
+    add(alloy,0,heavy ? .151 : .028,0,.96,.035,.93,0,0,bank,shape);
+    // Keep markings inside the wing even on the forward-swept interceptors.
+    const centerX=type==="orbiter" ? .99 : type==="dasher" ? .48 : light ? .63 : .72;
+    const centerZ=type==="dasher" ? .44 : light ? -.17 : .06;
+    const outer=wing.map(([x,z])=>[s*(.75*x+.25*centerX),z*.75+.25*centerZ]);
+    add(trim,0,heavy ? .2 : .08,0,1,.009,1,0,0,bank,plate(outer));
+    const inset=wing.map(([x,z])=>[s*(x*.56+.44*centerX),z*.56+.44*centerZ]);
+    add(steel,0,heavy ? .218 : .098,0,1,.012,1,0,0,bank,plate(inset));
+    // Recessed intakes, ceramic collars and separate hot inner nozzles.
+    const x=s*ex;
+    if(!light) {
+      for(let i=0;i<3;i++){
+        add(dark,s*.17,top+.083,.265+i*.073,.124,.018,.035);
+      }
+    }
+    add(steel,s*.24,top-.03,.17,.07,.1,.39,.17,0,-s*.2);
+    add(dark,x,0,ez-.54,er,er,1.08,0,0,0,tube);
+    add(steel,x,.04,ez-.55,er*1.13,er*1.07,.67,0,0,0,tube);
+    add(graphite,x,0,ez-.12,er*1.16,er*1.16,.21,0,0,0,tube);
+    add(0xff7736,x,0,ez,er*.78,er*.78,.035,0,0,0,tube);
+    nozzles.push(new T.Vector3(x,0,ez+.05).multiplyScalar(r));
+    if(type==="orbiter"){
+      add(graphite,s*.56,.045,.045,.64,.12,.22,0,-s*.38);
+    }
+    if(!light){
+      for(let j=0;j<3;j++) add(dark,x,er+.051,ez-.58+j*.085,er*1.32,.026,.033,.15);
+    }
+    if(type==="drone" || type==="dasher"){
+      const fin=plate([[-.28,0],[.18,-.42],[.36,-.42],[.28,0]]).rotateX(Math.PI/2);
+      add(graphite,x,er*.63,ez-.25,1,1,.054,0,-Math.PI/2,-s*.46,fin);
+      add(steel,s*.62,.07,type==="drone" ? .14 : .61,.05,.05,.76,0,0,0,tube);
+    }else if(type==="shooter" || heavy){
+      const gx=s*(heavy ? .72 : .9);
+      const z=heavy?-.46:-.61;
+      add(graphite,gx,.01,z,.26,.26,.78);
+      add(steel,gx,.07,z-.5,.086,.086,.62,0,0,0,tube);
+      add(dark,gx,.07,z-.8,.107,.107,.18,0,0,0,tube);
+      add(trim,gx,.07,z-.9,.062,.062,.022,0,0,0,tube);
+      if(heavy){
+        add(steel,gx,.24,.06,.45,.16,.83);
+        for(let j=0;j<4;j++) add(dark,gx,.334,-.14+j*.126,.33,.042,.058);
+        add(graphite,s*.39,.33,.17,.16,.18,.92);
+      }
+    }else if(type==="orbiter"){
+      add(steel,s*1.07,.18,0,.14,.14,.79,0,0,0,tube);
+      add(trim,s*1.07,.18,-.42,.095,.095,.06,0,0,0,tube);
+    }
+  }
   const mesh=parts.finish();
   mesh.material.dispose();
-  return mesh.geometry.scale(r,r,r);
+  const geometry=mesh.geometry.scale(r,r,r);
+  const sensor=new T.Vector3(0,hull[0][2]+.055,hull[0][0]+.05).multiplyScalar(r);
+  return {geometry,nozzles,sensor};
 }
 
 return { fighter, sectors, systemView, bossArmor, interceptor };
