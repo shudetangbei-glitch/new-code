@@ -1,4 +1,4 @@
-import * as T from "./vendor/three/three.module.min.js";
+export function createVisuals(T) {
 
 const tau = Math.PI * 2;
 const sides = [-1, 1];
@@ -44,7 +44,7 @@ function plate(points) {
     .rotateX(-Math.PI/2);
 }
 
-export function fighter(scene, glow) {
+function fighter(scene, glow) {
   const root = new T.Group(), body = new T.Group();
   root.add(body);
   scene.add(root);
@@ -205,64 +205,11 @@ export function fighter(scene, glow) {
   return {root,body,flames,shieldBubble,jets,fins,weapons,impact,aura};
 }
 
-export const sectors = ["蔚蓝星域","赤焰星域","碎星墓场","雷暴星云","黑洞禁区"];
-// A scrolling flight corridor stays below the collision plane. All decoration
-// is batched and uses distance flown, including acceleration and dash.
+const sectors = ["蔚蓝星域","赤焰星域","碎星墓场","雷暴星云","黑洞禁区"];
+// Scatter scenery around the flight axis, leaving a clear cone for combat.
 function flightLayer(scene, uniforms) {
   const root = new T.Group();
   scene.add(root);
-  const surface = new T.Mesh(new T.PlaneGeometry(360,240).rotateX(-Math.PI/2),
-    new T.ShaderMaterial({
-      uniforms, transparent:true, depthWrite:false,
-      vertexShader:`
-        varying vec2 ground;
-        void main(){
-          ground = position.xz + vec2(0.,-96.);
-          gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
-        }`,
-      fragmentShader:`
-        varying vec2 ground;
-        uniform float zone, travel, clock;
-        uniform sampler2D terrain;
-        void main(){
-          vec2 p = ground - vec2(0.,travel);
-          float edge = 1.-smoothstep(38.,155.,length(ground));
-          float x = abs(p.x);
-          vec3 col;
-          if(zone==0.){
-            vec2 tile = fract(p/vec2(3.,7.));
-            float gap=min(min(tile.x,1.-tile.x),min(tile.y,1.-tile.y));
-            float panel = fract(sin(dot(floor(p/vec2(3.,7.)),vec2(12.2,34.6)))*396.73);
-            col = vec3(.07,.115,.16)*(.55+.45*panel)*smoothstep(.0,.028,gap);
-            col += vec3(.12,.28,.37)*(1.-smoothstep(.0,.09,abs(x-6.)));
-            col += vec3(.28,.72,1.)*(1.-smoothstep(.04,.19,abs(x-5.6)))*step(.52,fract(p.y*.25));
-            float stripe=abs(fract((p.y-abs(p.x)*.55)/21.)-.5);
-            col+=vec3(.25,.37,.45)*(1.-smoothstep(.009,.027,stripe))*(1.-smoothstep(1.,2.9,x));
-            col+=vec3(.34,.16,.04)*step(7.3,x)*step(x,8.1)*step(.5,fract(p.y*.65+x));
-            col*=.68+.48*texture2D(terrain,p*.036).b;
-            edge *= 1.-smoothstep(10.,12.,x);
-          }else{
-            vec3 n=texture2D(terrain,p/vec2(128.,96.)).rgb;
-            if(zone==1.){
-              float fissure=abs(n.r-.47+.045*sin(clock+p.x*.7));
-              col=vec3(.16,.057,.041)*n.b+vec3(1.,.24,.025)*exp(-fissure*31.)*(.45+.55*n.g);
-              col+=vec3(.92,.13,.035)*pow(n.g,4.);
-            }else if(zone==3.){
-              vec3 storm=texture2D(terrain,p*.017+clock*.031+n.r*.17).rgb;
-              col=vec3(.3,.18,.58)*storm.g*n.g+vec3(.12,.17,.39)*n.r;
-              col+=vec3(.48,.51,.94)*pow(storm.r,5.)*(.5+.5*sin(clock*4.));
-            }else{
-              float r=length(vec2(p.x,ground.y-18.));
-              float flow=sin(1.4*r+atan(ground.y-18.,p.x)*6.-travel*.84+n.r*2.);
-              col=vec3(.65,.21,.065)*pow(.5+.5*flow,3.)*n.g+vec3(.16,.03,.045)*n.b;
-            }
-          }
-          gl_FragColor=vec4(col,edge*.87);
-        }`
-    }));
-  surface.position.set(0,-8,-96);
-  surface.renderOrder=-1;
-  root.add(surface);
   const frame = new T.Object3D();
   function batch(geo, material, count) {
     const mesh = new T.InstancedMesh(geo, material, count);
@@ -271,8 +218,8 @@ function flightLayer(scene, uniforms) {
     root.add(mesh);
     return mesh;
   }
-  const towers=batch(box,new T.MeshStandardMaterial({color:0x48586c,roughness:.44,metalness:.42}),168);
-  const beacon=batch(box,new T.MeshBasicMaterial({color:0x75e8ff}),96);
+  const towers=batch(box,new T.MeshStandardMaterial({color:0x48586c,roughness:.44,metalness:.42}),48);
+  const beacon=batch(box,new T.MeshBasicMaterial({color:0x75e8ff}),24);
   const rocks=batch(new T.DodecahedronGeometry(1,1),new T.MeshStandardMaterial({
     color:0x615649,flatShading:true,roughness:.94}),72);
   const traces=batch(box,new T.MeshBasicMaterial({transparent:true,opacity:.48,
@@ -299,51 +246,51 @@ function flightLayer(scene, uniforms) {
     const speed=Math.hypot(player.vx,player.vz);
     distance+=dt*speed*3.4;
     seconds+=dt;
-    uniforms.travel.value=distance;
     uniforms.clock.value=seconds;
     root.position.set(player.x,0,player.z);
     root.rotation.y=-heading-Math.PI/2;
-    surface.visible=zone!==2;
     towers.count=beacon.count=rocks.count=traces.count=0;
     root.rotation.y-=player.turn*.18;
     const bank=player.turn*1.6;
+    // Isolated orbital satellites and tumbling wrecks, not a row of rails.
     if(zone===0 || zone===2) {
-      for(let i=0;i<12;i++){
-        const z=(distance+i*14)%168-146;
-        for(const side of sides) {
-          const wreck=zone===2;
-          const variation=noise(i+side*7);
-          const x=side*(wreck?14+variation*10:11+variation*1.6)+bank;
-          const y=wreck?-9+noise(i+33)*3:-5.8;
-          const angle=wreck?seconds*.17+i:side*.18;
-          if(!wreck){
-            const h=2+variation*5;
-            instance(towers,x+side*3,y,z,3,h*2,11,-angle);
-            instance(towers,x+side*3,y+h,z,3.7,.6,10);
-            instance(towers,x+side*3,y+h+1,z,1,2,4);
-            instance(beacon,x+side*1.32,y+h-.53,z,.12,.22,8);
-            instance(beacon,x-side*2.1,y-.65,z,.13,.18,8);
-          }
-          instance(towers,x,y,z,2.5,wreck?6:5,9,angle);
-          instance(towers,x,y-2,z,5,2,12,angle);
-          instance(towers,x,y+1,z,1.2,6,2.4,angle);
-          instance(beacon,x-side*1.28,y+1,z,.18,.25,6,angle);
-          instance(beacon,x,y+4,z,1.24,.18,2.5,angle);
+      const wreck=zone===2;
+      for(let i=0;i<(low?5:8);i++){
+        const z=(distance*.56+noise(i+14)*180)%180-152;
+        const angle=i*2.4+seconds*(wreck?.18:.043);
+        const radius=14+noise(i+77)*16;
+        const x=Math.cos(angle)*radius+bank;
+        const y=Math.sin(angle)*radius;
+        const roll=angle+seconds*.13;
+        const size=(.54+noise(i+42)*.6)*Math.min(1,Math.max(0,(10-z)/10));
+        if(size<.01) continue;
+        instance(towers,x,y,z,size*1.6,size*2.2,size*3.2,roll);
+        instance(towers,x,y,z,size*9,size*.26,size*.34,roll);
+        for(const side of sides){
+          const dx=Math.cos(roll)*side*3.1*size, dy=Math.sin(roll)*side*3.1*size;
+          const pitch=wreck?angle*side:.15;
+          instance(towers,x+dx,y+dy,z,3.6*size,.35*size,3*size,roll,pitch);
+          instance(beacon,x+dx,y+dy,z+1.52*size,3.5*size,.16*size,.12,roll);
         }
       }
     }
-    if(zone===1 || zone===2){
-      rocks.material.color.setHex(zone===1?0x583124:0x85796e);
-      for(let i=0;i<(low?34:72);i++){
-        const z=(distance*.86+noise(i)*150)%150-126;
-        const side=i%2?1:-1;
-        const r=1+noise(i+72)*4;
-        const x=side*(10+noise(i+210)*30)+bank;
-        const y=zone===1?-9:-7-noise(i+52)*13;
-        const fieldX=zone===2 && i%3===0 ? x*.24 : x;
-        instance(rocks,fieldX,y,z,r,zone===1?r*1.8:r*.83,r*1.35,i+seconds*.08,i*.3);
-      }
+    const count=[26,54,72,25,42][zone];
+    rocks.material.color.setHex([0x778799,0x9b5135,0x85796e,0x6b6693,0x593843][zone]);
+    for(let i=0;i<(low?Math.ceil(count*.55):count);i++){
+      const z=(distance*(.55+noise(i+96)*.42)+noise(i)*168)%168-143;
+      const angle=i*2.4+seconds*(zone===4?.54:.026);
+      const r=(.3+noise(i+72)*2.2)*(zone===2?1.55:.76);
+      const radius=8+r*1.8+noise(i+210)*24;
+      const x=Math.cos(angle)*radius+bank;
+      const y=Math.sin(angle)*radius;
+      // Avoid covering the camera when an overhead rock passes behind the ship.
+      const fade=Math.min(1,Math.max(0,(12-z)/10));
+      const scale=r*fade;
+      if(scale<.01) continue;
+      instance(rocks,x,y,z,scale,scale*.81,scale*1.26,i+seconds*.16,i*.3);
+      if(zone===1 && i%3===0) instance(beacon,x,y,z+scale,.24,.25,scale*3,i);
     }
+    beacon.material.color.setHex(zone===1?0xff712a:0x75e8ff);
     bolts.visible=zone===3;
     if(bolts.visible){
       const beat=Math.floor(seconds*1.25);
@@ -367,8 +314,10 @@ function flightLayer(scene, uniforms) {
     const boost=player.dashT>0;
     for(let i=0;i<(low?62:122);i++){
       const z=(distance*1.43+noise(i)*92)%92-72;
-      const x=(i%2?1:-1)*(3.5+noise(i+64)*17)+bank;
-      const y=-6+noise(i+143)*15;
+      const angle=i*2.4+seconds*(zone===4?.45:.012);
+      const radius=4+noise(i+64)*16;
+      const x=Math.cos(angle)*radius+bank;
+      const y=Math.sin(angle)*radius;
       const length=(boost?6:1.1)*(.3+noise(i+233))*Math.min(2,speed/11);
       instance(traces,x,y,z,.046,.046,length);
     }
@@ -376,7 +325,7 @@ function flightLayer(scene, uniforms) {
   };
 }
 
-export function systemView(sky, scene, sun) {
+function systemView(sky, scene, sun) {
   const loader = new T.TextureLoader();
   const space=loader.load("./raid-sky.webp");
   space.colorSpace=T.SRGBColorSpace;
@@ -389,7 +338,7 @@ export function systemView(sky, scene, sun) {
   sun.intensity=3.9;
   const terrain=loader.load("./raid-terrain.webp");
   terrain.wrapS=terrain.wrapT=T.MirroredRepeatWrapping;
-  const uniforms={travel:{value:0},clock:{value:0},terrain:{value:terrain}, tint:{value:new T.Color()},zone:{value:0}};
+  const uniforms={clock:{value:0},terrain:{value:terrain}, tint:{value:new T.Color()},zone:{value:0}};
   const vertexShader=`
     varying vec3 n;
     varying vec3 eye;
@@ -559,7 +508,7 @@ export function systemView(sky, scene, sun) {
   };
 }
 
-export function bossArmor(g, type, color) {
+function bossArmor(g, type, color) {
   const shell=assembly(g), lights=assembly(g,false);
   const add=shell.part;
   add(dark,0,0,0,1.92,1.92,2.8,0,0,0,barrel);
@@ -619,7 +568,7 @@ export function bossArmor(g, type, color) {
   lights.finish();
 }
 
-export function interceptor(r,type) {
+function interceptor(r,type) {
   const parts=assembly(new T.Group());
   const swept=type==="dasher" || type==="swarm";
   const height=type==="tank"?.86:.44;
@@ -633,4 +582,7 @@ export function interceptor(r,type) {
   const mesh=parts.finish();
   mesh.material.dispose();
   return mesh.geometry.scale(r,r,r);
+}
+
+return { fighter, sectors, systemView, bossArmor, interceptor };
 }

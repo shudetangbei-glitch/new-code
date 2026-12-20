@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="星际突围">
+<link rel="modulepreload" href="./vendor/three/three.core.min.js">
 <link rel="manifest" href="star-raid.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/star-raid-192.png">
 <link rel="apple-touch-icon" href="icons/star-raid-180.png">
@@ -535,24 +536,56 @@
   </div>
 </div>
 
-<div class="overlay" id="loading"><div class="spinner"></div><div>正在启动引擎…</div></div>
+<div class="overlay" id="loading">
+  <div class="spinner"></div><div id="bootStatus">正在启动引擎…</div>
+  <button class="btn" style="width:160px" id="slowRetry" hidden>重新加载</button>
+</div>
 <div class="overlay" id="bootError" hidden>
-  <div>游戏加载失败</div>
-  <div style="font-size:12px">请检查网络后刷新，或换一个浏览器试试（需要支持 WebGL）</div>
+  <div id="bootReason"></div>
+  <button class="btn primary" style="width:160px" id="retryBoot">重新加载</button>
 </div>
 
-<script>
-  setTimeout(function () {
-    if (!document.body.getAttribute("data-booted")) {
-      document.getElementById("loading").hidden = true;
-      document.getElementById("bootError").hidden = false;
-    }
-  }, 15000);
-</script>
 <script type="module">
-import {fighter, systemView, sectors, bossArmor, interceptor} from "./raid-visuals.js?v=flight3";
-import * as THREE from "./vendor/three/three.module.min.js";
+const loading = document.getElementById("loading");
+const bootError = document.getElementById("bootError");
+const bootStatus = document.getElementById("bootStatus");
+const slowRetry = document.getElementById("slowRetry");
+slowRetry.onclick = document.getElementById("retryBoot").onclick = () => location.reload();
+const slowTimer = setTimeout(() => {
+  bootStatus.textContent = "启动较慢，仍在加载…";
+  slowRetry.hidden = false;
+}, 15000);
 
+async function loadEngine(retry) {
+  const suffix = retry ? "retry=" + Date.now() : "";
+  return Promise.all([
+    import("./vendor/three/three.module.min.js" + (retry ? "?" + suffix : "")),
+    import("./raid-visuals.js?v=orbit4" + (retry ? "&" + suffix : ""))
+  ]);
+}
+let failure = "引擎资源下载失败，请检查网络后重试";
+async function boot() {
+  let modules;
+  try {
+    modules = await loadEngine(false);
+  } catch {
+    bootStatus.textContent = "正在重新连接…";
+    await new Promise(resolve => setTimeout(resolve, 900));
+    modules = await loadEngine(true);
+  }
+  failure = "游戏初始化失败，请重新加载";
+  const [engine, visuals] = modules;
+  launch(engine, visuals.createVisuals(engine));
+}
+boot().catch(error => {
+  clearTimeout(slowTimer);
+  loading.hidden = true;
+  document.getElementById("bootReason").textContent = failure;
+  bootError.hidden = false;
+  console.error(error);
+});
+
+function launch(THREE, {fighter, systemView, sectors, bossArmor, interceptor}) {
 const $ = (id) => document.getElementById(id);
 const isTouch = window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 document.body.classList.toggle("touch", isTouch);
@@ -592,11 +625,11 @@ function removeKey(key) {
 // ---------- Renderer & scene ----------
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: $("scene"), antialias: true, powerPreference: "high-performance" });
-} catch (e) {
-  $("loading").hidden = true;
-  $("bootError").hidden = false;
-  throw e;
+  renderer = new THREE.WebGLRenderer({ canvas: $("scene"), antialias: !isTouch });
+} catch {
+  failure = "无法启动 3D 图形引擎，请关闭其他游戏页面或使用支持 WebGL 2 的浏览器";
+  renderer = new THREE.WebGLRenderer({ canvas: $("scene"), antialias: false, powerPreference: "low-power" });
+  failure = "游戏初始化失败，请重新加载";
 }
 const canvas = renderer.domElement;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.75 : 2));
@@ -837,7 +870,7 @@ const particleFx = new GlowPoints(4000);
 const MASTER_VOL = 0.9;
 const sound = {
   ctx: null, master: null, bus: null, hero: null, satIn: null, verbIn: null, noiseBuf: null, engine: null,
-  muted: localStorage.getItem(KEYS.mute) === "1", last: {}, voices: 0, combo: 0, comboAt: 0, beatAt: 0, engineAt: 0,
+  muted: loadJSON(KEYS.mute, 0) === 1, last: {}, voices: 0, combo: 0, comboAt: 0, beatAt: 0, engineAt: 0,
   broken: false, failures: 0, failAt: 0, mutedUntil: 0, endedAt: 0, lastResume: 0, lowFx: false,
 };
 function softClipCurve(drive) {
@@ -1277,7 +1310,7 @@ function safeUpdateAudio(now) {
 }
 function setMuted(m) {
   sound.muted = m;
-  localStorage.setItem(KEYS.mute, m ? "1" : "0");
+  saveJSON(KEYS.mute, m ? 1 : 0);
   if (sound.master) sound.master.gain.value = m ? 0 : MASTER_VOL;
   $("muteBtn").textContent = m ? "🔇" : "🔊";
   $("pauseMuteBtn").textContent = m ? "🔇 音效已关" : "🔊 音效已开";
@@ -3396,7 +3429,7 @@ function endRun(abandoned) {
   $("overScore").textContent = game.score.toLocaleString();
   $("overKills").textContent = game.kills;
   $("overCrystals").textContent = `+${earned}`;
-  $("nameInput").value = localStorage.getItem(KEYS.name) || "";
+  try { $("nameInput").value = localStorage.getItem(KEYS.name) || ""; } catch { $("nameInput").value = ""; }
   $("submitStatus").textContent = game.score > 0 ? "" : "得分为 0，无法上榜";
   $("submitBtn").disabled = game.score <= 0;
   $("hud").hidden = true;
@@ -3462,7 +3495,7 @@ $("submitBtn").addEventListener("click", async () => {
   }
   btn.disabled = true;
   status.textContent = "提交中…";
-  localStorage.setItem(KEYS.name, name);
+  try { localStorage.setItem(KEYS.name, name); } catch {}
   try {
     await postScore(name, game.lastResult.score, game.lastResult.wave);
     game.submitted = true;
@@ -3755,9 +3788,12 @@ function frame(now) {
 
 setMuted(sound.muted);
 openMenu();
+clearTimeout(slowTimer);
+bootError.hidden = true;
 $("loading").hidden = true;
 document.body.setAttribute("data-booted", "1");
 requestAnimationFrame(frame);
+}
 </script>
 </body>
 </html>
