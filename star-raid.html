@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="星际突围">
 <link rel="modulepreload" href="./vendor/three/three.core.min.js">
+<link rel="modulepreload" href="./vendor/three/three.module.min.js">
+<link rel="modulepreload" href="./raid-visuals.js?v=interceptors5">
 <link rel="manifest" href="star-raid.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/star-raid-192.png">
 <link rel="apple-touch-icon" href="icons/star-raid-180.png">
@@ -537,7 +539,7 @@
 </div>
 
 <div class="overlay" id="loading">
-  <div class="spinner"></div><div id="bootStatus">正在启动引擎…</div>
+  <div class="spinner"></div><div id="bootStatus">正在加载引擎和战机…</div>
   <button class="btn" style="width:160px" id="slowRetry" hidden>重新加载</button>
 </div>
 <div class="overlay" id="bootError" hidden>
@@ -551,34 +553,50 @@ const bootError = document.getElementById("bootError");
 const bootStatus = document.getElementById("bootStatus");
 const slowRetry = document.getElementById("slowRetry");
 slowRetry.onclick = document.getElementById("retryBoot").onclick = () => location.reload();
-const slowTimer = setTimeout(() => {
-  bootStatus.textContent = "启动较慢，仍在加载…";
-  slowRetry.hidden = false;
-}, 15000);
-
-async function loadEngine(retry) {
-  const suffix = retry ? "retry=" + Date.now() : "";
-  return Promise.all([
-    import("./vendor/three/three.module.min.js" + (retry ? "?" + suffix : "")),
-    import("./raid-visuals.js?v=interceptors5" + (retry ? "&" + suffix : ""))
-  ]);
-}
-let failure = "引擎资源下载失败，请检查网络后重试";
-async function boot() {
-  let modules;
+let failure = "游戏资源下载失败，请检查网络后重试";
+let bootPending = true;
+// A stalled import may still finish first. Accept either response, launch once.
+async function loadResource(name, primary, backup) {
+  let retryTimer, deadline;
+  const original = import(primary);
+  const alternate = new Promise((resolve, reject) => {
+    function retry() {
+      if (!bootPending || !retryTimer) return;
+      clearTimeout(retryTimer);
+      retryTimer = null;
+      bootStatus.textContent = name + "加载较慢，正在尝试备用资源…";
+      slowRetry.hidden = false;
+      import(backup).then(resolve, reject);
+    }
+    retryTimer = setTimeout(retry, 5000);
+    original.catch(retry);
+  });
+  const timeout = new Promise((_, reject) => {
+    deadline = setTimeout(() => reject(new Error(name + "下载超时")), 20000);
+  });
   try {
-    modules = await loadEngine(false);
-  } catch {
-    bootStatus.textContent = "正在重新连接…";
-    await new Promise(resolve => setTimeout(resolve, 900));
-    modules = await loadEngine(true);
+    return await Promise.race([Promise.any([original, alternate]), timeout]);
+  } catch (error) {
+    if (bootPending) failure = name + "未能加载，请检查网络后重试";
+    throw error;
+  } finally {
+    clearTimeout(retryTimer);
+    clearTimeout(deadline);
   }
+}
+async function boot() {
+  const [engine, visuals] = await Promise.all([
+    loadResource("3D 引擎", "./vendor/three/three.module.min.js", "./three-runtime.js"),
+    loadResource("战机模型", "./raid-visuals.js?v=interceptors5", "./raid-visuals.js?v=interceptors5&retry=" + Date.now())
+  ]);
+  bootPending = false;
+  slowRetry.hidden = true;
+  bootStatus.textContent = "正在初始化 3D 画面…";
   failure = "游戏初始化失败，请重新加载";
-  const [engine, visuals] = modules;
   launch(engine, visuals.createVisuals(engine));
 }
 boot().catch(error => {
-  clearTimeout(slowTimer);
+  bootPending = false;
   loading.hidden = true;
   document.getElementById("bootReason").textContent = failure;
   bootError.hidden = false;
@@ -3726,7 +3744,6 @@ function resize() {
   rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 window.addEventListener("resize", resize);
-resize();
 
 const guard = { fails: 0, shown: false, total: 0, lastMsg: "" };
 const perf = { ema: 16, slow: 0, drops:0 };
@@ -3849,11 +3866,11 @@ function frame(now) {
 
 setMuted(sound.muted);
 openMenu();
-clearTimeout(slowTimer);
 bootError.hidden = true;
 $("loading").hidden = true;
 document.body.setAttribute("data-booted", "1");
-requestAnimationFrame(frame);
+// Let the interactive menu paint before the first expensive WebGL draw.
+requestAnimationFrame(() => requestAnimationFrame(frame));
 }
 </script>
 </body>
