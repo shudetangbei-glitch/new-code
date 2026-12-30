@@ -779,6 +779,42 @@
       .stat-val { font-size: 14px; }
       .btn { font-size: 12px; height: 38px; }
     }
+    @media (max-width: 680px) and (orientation: portrait) {
+      .app {height:100vh;height:100dvh;min-height:560px;padding:5px 6px max(6px,env(safe-area-inset-bottom));gap:5px}
+      .app > * {flex-shrink:0}
+      .topbar {padding:3px 8px}
+      .subtitle,.badge-ver {display:none}
+      .stat {padding:3px 1px}
+      .battle {aspect-ratio:auto;flex:1 1 0;min-height:360px;max-height:none}
+      .controls {padding:5px;gap:4px;flex-wrap:nowrap}
+      .hint {min-height:17px;text-align:center;font-size:11px}
+      .relic-strip {bottom:2px;max-width:95%;flex-wrap:nowrap;overflow:hidden}
+      .relic-tag {white-space:nowrap}
+      .boss-bar-wrap {top:3px;width:86%}
+      .streak-pill {top:auto;bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;padding:2px 6px;font-size:10px}
+      .banner-status {font-size:13px}
+    }
+    #mainOverlay.intro { background:#010817; padding:0; }
+    .intro .modal {
+      max-width:min(100vw, 66.67dvh, 580px); width:100%; height:100vh; height:100dvh;
+      max-height:940px; padding:0 6% max(12px,env(safe-area-inset-bottom));
+      padding-inline:min(5vw,32px);
+      justify-content:flex-end; gap:8px; border:none; border-radius:0;
+      background:#010817 url("merge-defense-cover.webp") center top / 100% auto no-repeat;
+    }
+    .intro .modal::before {content:"";position:absolute;inset:0;background:linear-gradient(transparent 70%,#010817 93%);pointer-events:none}
+    .intro .modal { position:relative }
+    .intro #modalTitle,.intro #featurePills {display:none}
+    @media (max-aspect-ratio: 11/20) {
+      .intro .modal {padding-bottom:max(5vh,env(safe-area-inset-bottom));gap:14px}
+      .intro #featurePills {display:grid;grid-template-columns:repeat(3,1fr);order:-1;position:relative;gap:0;margin:0 0 1vh}
+      .intro .feature-pill {border:0;border-radius:0;background:none;display:block;font-size:12px;color:#a3bfd8}
+      .intro .feature-pill + .feature-pill {border-left:1px solid #1a344e}
+      .intro .feature-pill b {display:block;font-size:19px;color:#85edff;line-height:1.5}
+    }
+    .intro #modalSub {color:#cbebff;font-size:13px;text-shadow:0 1px 4px black;position:relative}
+    .intro #mainAction {position:relative;background:linear-gradient(#b8f6ff,#3ed7ff);color:#03182b;box-shadow:0 0 23px #0cc6ff54;letter-spacing:4px}
+    @media (max-height:480px) { .intro #modalSub { display:none } }
   </style>
 </head>
 <body>
@@ -850,17 +886,16 @@
   </div>
 
   <!-- Start / Game Over Overlay -->
-  <div id="mainOverlay" class="overlay show">
+  <div id="mainOverlay" class="overlay intro show">
     <div class="modal">
       <h2 class="modal-title" id="modalTitle">合成守城 · 星际突围</h2>
       <p class="modal-sub" id="modalSub">
-        拖动同级星塔合成，每次缩短 EMP 冷却 1 秒。四级起可跨三路支援。每 3 关迎战星际 Boss，连杀 20 名敌舰开启「超神模式」！
+        拖动同级塔合成 · 敌舰越过橙线后自动开火
       </p>
       <div class="feature-pills" id="featurePills">
-        <span class="feature-pill">✨ 霓虹星空粒子</span>
-        <span class="feature-pill">⚡ 连锁闪电 / 爆裂炮</span>
-        <span class="feature-pill">🔥 20 连杀超神</span>
-        <span class="feature-pill">🌀 EMP 清弹脉冲</span>
+        <span class="feature-pill"><b>12</b>防御塔位</span>
+        <span class="feature-pill"><b>6 级</b>星塔进化</span>
+        <span class="feature-pill"><b>20 连杀</b>开启超神</span>
       </div>
       <div class="result-grid" id="resultGrid" style="display:none;">
         <div class="result-item"><span>抵达关卡</span><strong id="resWave">0-0</strong></div>
@@ -930,7 +965,7 @@
     // ==================== Constants ====================
     const TOWER_COST = 25;
     const MAX_LEVEL = 6;
-    const SLOT_COLS = 4;
+    const SLOT_COLS = 6;
     const SLOT_ROWS = 2;
     const MAX_SLOTS = SLOT_COLS * SLOT_ROWS;
 
@@ -1019,7 +1054,8 @@
     const closeLbBtn = document.getElementById("closeLbBtn");
 
     // ==================== Web Audio Synthesizer ====================
-    let audioCtx = null;
+    let audioCtx = null, mix, noiseBuffer;
+    let lastShot = -1, lastBlast = -1;
     let isMuted = false;
     try {
       isMuted = localStorage.getItem("mergeDefenseMuted") === "1";
@@ -1030,9 +1066,19 @@
     function unlockAudio() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
+        if (!AC) return;
+        try {
+          audioCtx = new AC();
+          mix = audioCtx.createGain();
+          const compressor = audioCtx.createDynamicsCompressor();
+          mix.connect(compressor);
+          compressor.connect(audioCtx.destination);
+          noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        } catch (_) { audioCtx = null; return; }
       }
-      if (audioCtx && audioCtx.state === "suspended") {
+      if (audioCtx && audioCtx.state !== "running") {
         audioCtx.resume().catch(() => {});
       }
     }
@@ -1051,13 +1097,38 @@
       gain.gain.linearRampToValueAtTime(vol, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(mix);
       osc.start(now);
       osc.stop(now + dur + 0.02);
     }
 
+    function noiseSweep(from, to, duration, volume, attack = 0.012) {
+      if (!audioCtx || isMuted) return;
+      const t = audioCtx.currentTime;
+      const source = audioCtx.createBufferSource();
+      source.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(from, t);
+      filter.frequency.exponentialRampToValueAtTime(to, t + duration);
+      const amp = audioCtx.createGain();
+      amp.gain.setValueAtTime(0, t);
+      amp.gain.linearRampToValueAtTime(volume, t + attack);
+      amp.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      source.connect(filter).connect(amp).connect(mix);
+      source.start(t);
+      source.stop(t + duration);
+    }
+
     const SFX = {
+      launch() {
+        [196,294,392,587].forEach((hz,i) => playTone(hz, hz, .32, "triangle", .14, i * .085));
+        noiseSweep(200, 2800, .78, .14, .32);
+      },
       shoot(lvl) {
+        if (!audioCtx || audioCtx.currentTime - lastShot < .055) return;
+        lastShot = audioCtx.currentTime;
+        noiseSweep(4200, 520, .12, .09);
         const base = 520 + lvl * 80;
         playTone(base, base * 0.45, 0.075, lvl >= 4 ? "sawtooth" : "triangle", 0.04);
       },
@@ -1065,6 +1136,9 @@
         playTone(crit ? 920 : 300, crit ? 420 : 120, crit ? 0.09 : 0.04, crit ? "square" : "sine", crit ? 0.05 : 0.02);
       },
       boom(big) {
+        if (!audioCtx || (!big && audioCtx.currentTime - lastBlast < .075)) return;
+        lastBlast = audioCtx.currentTime;
+        noiseSweep(2400, 85, big ? .95 : .48, big ? .5 : .29);
         playTone(big ? 150 : 210, 32, big ? 0.36 : 0.16, "sawtooth", big ? 0.12 : 0.06);
         playTone(90, 28, big ? 0.4 : 0.18, "triangle", big ? 0.1 : 0.05);
       },
@@ -1081,6 +1155,7 @@
         playTone(540, 780, 0.1, "sine", 0.06);
       },
       emp() {
+        noiseSweep(3600, 120, .8, .24, .08);
         playTone(680, 70, 0.55, "sawtooth", 0.12);
         playTone(220, 900, 0.4, "sine", 0.08, 0.05);
       },
@@ -1125,23 +1200,41 @@
       }
     }
 
+    let portrait = false;
     function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      viewW = Math.max(300, rect.width);
-      viewH = Math.max(220, rect.height);
+      const rect = canvas.getBoundingClientRect();
+      portrait = rect.height > rect.width || matchMedia("(max-width: 680px) and (orientation: portrait)").matches;
+      const oldW = viewW, oldH = viewH;
+      viewW = portrait ? rect.height : rect.width;
+      viewH = portrait ? rect.width : rect.height;
+      const sx = viewW / oldW, sy = viewH / oldH;
+      for (const e of state.enemies) {
+        e.x *= sx;
+        e.y = laneY(e.lane);
+        e.speed *= sx;
+      }
+      for (const b of [...state.bullets, ...state.enemyBullets]) {
+        b.x *= sx; b.y *= sy; b.vx *= sx; b.vy *= sy;
+      }
+      for (const wave of state.empWaves) {
+        wave.x = bastionX(); wave.radius *= sx; wave.maxRadius *= sx; wave.speed *= sx;
+      }
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(viewW * dpr);
-      canvas.height = Math.round(viewH * dpr);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    function combatLine() { return viewW * 0.235; }
+    function inCombat(e) { return e.hp > 0 && e.engaged; }
+
     // ==================== Geometry Helpers ====================
     function slotPosition(index) {
-      const col = index % SLOT_COLS;
-      const row = Math.floor(index / SLOT_COLS);
-      const x = viewW * (0.19 + col * 0.2);
+      const col = Math.floor(index / SLOT_ROWS);
+      const row = index % SLOT_ROWS;
+      const x = viewW * (0.335 + col * 0.107);
       const y = viewH * (0.34 + row * 0.34);
-      const r = Math.max(24, Math.min(36, viewW * 0.042));
+      const r = Math.min(36, viewW * 0.051, viewH * 0.095);
       return { x, y, r };
     }
 
@@ -1160,7 +1253,7 @@
       return {
         damage: (13 + level * 8) * Math.pow(1.4, level - 1) * [0, 1, 1, 1, 1.55, 1.8, 2.12][level] * (1 + state.arsenal * 0.12) * state.damageBoost * streakMul * overdriveMul,
         interval: Math.max(0.14, (0.86 - level * 0.055) / (state.speedBoost * speedOD)),
-        range: Math.max(105, viewW * (0.21 + level * 0.022), level >= 4 ? viewH * (0.52 + (level - 4) * 0.06) : 0)
+        range: Math.max(viewH * 0.22, viewW * (0.168 + level * 0.018), level >= 4 ? viewH * (0.52 + (level - 4) * 0.06) : 0)
       };
     }
 
@@ -1334,11 +1427,13 @@
       }[type];
 
       const maxHp = Math.round(hpBase * cfg.hp);
+      if (state.spawnRemaining === state.spawnTotal || isBoss) noiseSweep(350, 1450, .95, .18, .42);
       state.enemies.push({
         id: Math.random().toString(36).slice(2),
         type,
         name: isBoss ? BOSS_NAMES[(chapter - 1) % BOSS_NAMES.length] : "",
-        x: -cfg.r - 10,
+        x: -cfg.r,
+        engaged: false,
         y: laneY(lane),
         lane,
         hp: maxHp,
@@ -1428,6 +1523,10 @@
 
     function triggerEMP() {
       if (state.mode !== "playing" || state.empCooldown > 0) return;
+      if (!state.enemies.some(inCombat) && !state.enemyBullets.length) {
+        showBanner("敌舰越过橙线后可释放 EMP", "", 1.2);
+        return;
+      }
       state.empCooldown = state.empCooldownMax;
       const originX = bastionX();
       const originY = viewH * 0.5;
@@ -1450,7 +1549,7 @@
 
     // ==================== Combat ====================
     function dealDamage(enemy, rawDmg, hitX, hitY, color, isCrit = false, sourceType = "bullet") {
-      if (!enemy || enemy.hp <= 0) return;
+      if (!enemy || !inCombat(enemy)) return;
       const dmg = Math.max(1, Math.round(rawDmg));
       enemy.hp -= dmg;
       enemy.hitFlash = 0.08;
@@ -1496,7 +1595,7 @@
         let best = null;
         let bestD = 155;
         for (const e of state.enemies) {
-          if (e.hp <= 0 || visited.has(e.id)) continue;
+          if (!inCombat(e) || visited.has(e.id)) continue;
           const d = Math.hypot(e.x - curr.x, e.y - curr.y);
           if (d < bestD) {
             bestD = d;
@@ -1567,9 +1666,9 @@
       // Orbital Laser Upgrade
       if (state.orbitalLevel > 0 && state.enemies.length > 0) {
         state.orbitalTimer -= dt;
-        if (state.orbitalTimer <= 0) {
+        if (state.orbitalTimer <= 0 && state.enemies.some(inCombat)) {
           state.orbitalTimer = Math.max(1.2, 2.5 - state.orbitalLevel * 0.25);
-          const target = [...state.enemies].filter(e => e.hp > 0).sort((a, b) => b.x - a.x)[0];
+          const target = [...state.enemies].filter(inCombat).sort((a, b) => b.x - a.x)[0];
           if (target) {
             const dmg = (48 + state.wave * 10) * state.orbitalLevel * state.damageBoost;
             state.orbitalBeams.push({ x: target.x, y: target.y, life: 0.34, maxLife: 0.34 });
@@ -1595,7 +1694,7 @@
         let best = null;
         let maxProg = -999;
         for (const e of state.enemies) {
-          if (e.hp <= 0) continue;
+          if (!inCombat(e)) continue;
           const d = Math.hypot(e.x - pos.x, e.y - pos.y);
           if (d <= st.range && e.x > maxProg) {
             maxProg = e.x;
@@ -1652,7 +1751,7 @@
         let remove = b.life <= 0 || b.x < -30 || b.x > viewW + 30 || b.y < -30 || b.y > viewH + 30;
         if (!remove) {
           for (const e of state.enemies) {
-            if (e.hp <= 0 || b.hitIds.has(e.id)) continue;
+            if (!inCombat(e) || b.hitIds.has(e.id)) continue;
             if (Math.hypot(e.x - b.x, e.y - b.y) <= e.r + 7) {
               b.hitIds.add(e.id);
               burst(b.x, b.y, b.color, 5, 85);
@@ -1663,7 +1762,7 @@
                 spawnShockwave(b.x, b.y, b.splashRadius, b.color, 2, 0.24);
                 const splashDmg = b.damage * (0.36 + state.splashLevel * 0.14);
                 for (const other of state.enemies) {
-                  if (other.id === e.id || other.hp <= 0) continue;
+                  if (other.id === e.id || !inCombat(other)) continue;
                   if (Math.hypot(other.x - b.x, other.y - b.y) <= b.splashRadius) {
                     dealDamage(other, splashDmg, other.x, other.y, b.color, false, "splash");
                   }
@@ -1689,13 +1788,13 @@
         const wv = state.empWaves[i];
         wv.radius += wv.speed * dt;
         for (const e of state.enemies) {
-          if (e.hp <= 0 || wv.hitIds.has(e.id)) continue;
+          if (!inCombat(e) || wv.hitIds.has(e.id)) continue;
           const d = Math.hypot(e.x - wv.x, e.y - viewH * 0.5);
           if (Math.abs(d - wv.radius) < 42) {
             wv.hitIds.add(e.id);
             const empDmg = (55 + state.wave * 18) * state.empDmgMul;
             dealDamage(e, empDmg, e.x, e.y, "#67e8f9", true, "emp");
-            e.x = Math.max(-e.r, e.x - (e.type === "boss" ? 26 : 54));
+            e.x = Math.max(combatLine(), e.x - (e.type === "boss" ? 26 : 54));
             e.slowTimer = Math.max(e.slowTimer, 1.8);
             burst(e.x, e.y, "#67e8f9", 10, 110);
           }
@@ -1715,7 +1814,14 @@
         if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
         if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
         const spdMul = e.slowTimer > 0 ? 0.42 : 1;
-        e.x += e.speed * spdMul * dt;
+        if (!e.engaged) {
+          // Approach in formation before entering weapons range.
+          e.x += Math.max(e.speed, viewW * 0.112) * dt;
+          if (e.x >= combatLine()) e.engaged = true;
+          else continue;
+        } else {
+          e.x += e.speed * spdMul * dt;
+        }
 
         // Boss fires plasma orbs toward bastion
         if (e.type === "boss" && e.x > 40 && e.x < bx - 120) {
@@ -1796,7 +1902,8 @@
       }
       for (let i = state.floaters.length - 1; i >= 0; i--) {
         const f = state.floaters[i];
-        f.y += f.vy * dt;
+        if (portrait) f.x += f.vy * dt;
+        else f.y += f.vy * dt;
         f.vy *= 0.96;
         f.life -= dt;
         if (f.life <= 0) state.floaters.splice(i, 1);
@@ -1820,6 +1927,10 @@
     // ==================== Rendering ====================
     function render() {
       ctx.save();
+      if (portrait) {
+        ctx.translate(viewH, 0);
+        ctx.rotate(Math.PI / 2);
+      }
       if (state.shakeTime > 0) {
         const amt = state.shakeMag * (state.shakeTime / 0.25);
         ctx.translate((Math.random() - 0.5) * amt * 2, (Math.random() - 0.5) * amt * 2);
@@ -1890,6 +2001,15 @@
         ctx.stroke();
         ctx.setLineDash([]);
       }
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,146,95,.65)";
+      ctx.setLineDash([3, 6]);
+      ctx.beginPath();
+      ctx.moveTo(combatLine(), 0);
+      ctx.lineTo(combatLine(), viewH);
+      ctx.stroke();
+      ctx.restore();
 
       // Right-side Energy Bastion
       const bx = bastionX();
@@ -2111,7 +2231,9 @@
         ctx.textAlign = "center";
         ctx.shadowBlur = 8;
         ctx.shadowColor = "rgba(0,0,0,0.9)";
-        ctx.fillText(f.text, f.x, f.y);
+        ctx.translate(f.x, f.y);
+        if (portrait) ctx.rotate(-Math.PI / 2);
+        ctx.fillText(f.text, 0, 0);
         ctx.restore();
       }
 
@@ -2200,6 +2322,7 @@
       ctx.font = `900 ${Math.round(r * 0.46)}px Inter, system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      if (portrait) ctx.rotate(-Math.PI / 2);
       ctx.fillText(String(t.level), 0, 1);
 
       ctx.restore();
@@ -2215,6 +2338,21 @@
       ctx.shadowBlur = e.type === "boss" ? 22 : 12;
       ctx.shadowColor = col;
 
+      ctx.save();
+      const tail = e.r * (2.5 + .38 * Math.sin(e.phase * 3));
+      const jet = ctx.createLinearGradient(-tail, 0, 0, 0);
+      jet.addColorStop(0, "transparent");
+      jet.addColorStop(.65, col);
+      jet.addColorStop(1, "#fff");
+      ctx.fillStyle = jet;
+      for (const sign of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(-tail, sign * e.r * .36);
+        ctx.lineTo(-e.r * .25, sign * e.r * .6);
+        ctx.lineTo(-e.r * .25, sign * e.r * .12);
+        ctx.fill();
+      }
+      ctx.restore();
       if (e.type === "boss") {
         // Menacing star destroyer polygon
         ctx.beginPath();
@@ -2248,9 +2386,9 @@
       } else {
         ctx.beginPath();
         ctx.moveTo(e.r, 0);
-        ctx.lineTo(0, -e.r * 0.8);
-        ctx.lineTo(-e.r, 0);
-        ctx.lineTo(0, e.r * 0.8);
+        ctx.lineTo(-e.r * .86, -e.r * .89);
+        ctx.lineTo(-e.r * .48, 0);
+        ctx.lineTo(-e.r * .86, e.r * .89);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -2258,6 +2396,13 @@
 
       ctx.shadowBlur = 0;
 
+      if (e.type !== "boss") {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(e.r * .14, 0, e.r * .42, e.r * .17, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (portrait) ctx.rotate(-Math.PI / 2);
       // Mini HP bar for non-boss enemies
       if (e.type !== "boss" && e.hp < e.maxHp) {
         const bw = e.r * 2;
@@ -2463,7 +2608,8 @@
       unlockAudio();
       state = createInitialState();
       state.mode = "playing";
-      mainOverlay.classList.remove("show");
+      mainOverlay.classList.remove("show", "intro");
+      SFX.launch();
       upgradeOverlay.classList.remove("show");
       pauseBtn.textContent = "Ⅱ";
       submitBtn.disabled = false;
@@ -2617,6 +2763,7 @@
     // ==================== Pointer / Touch Input ====================
     function getPointerPos(ev) {
       const rect = canvas.getBoundingClientRect();
+      if (portrait) return { x: ev.clientY - rect.top, y: rect.right - ev.clientX };
       return {
         x: ev.clientX - rect.left,
         y: ev.clientY - rect.top
@@ -2626,7 +2773,7 @@
     function findSlotAt(x, y) {
       for (let i = 0; i < MAX_SLOTS; i++) {
         const p = slotPosition(i);
-        if (Math.hypot(x - p.x, y - p.y) <= p.r * 1.15) return i;
+        if (Math.abs(x - p.x) <= viewW * 0.053 && Math.abs(y - p.y) <= p.r * 1.22) return i;
       }
       return -1;
     }
@@ -2736,6 +2883,8 @@
     muteBtn.addEventListener("click", () => {
       unlockAudio();
       isMuted = !isMuted;
+      if (mix) mix.gain.setTargetAtTime(isMuted ? 0 : 1, audioCtx.currentTime, .01);
+      if (!isMuted) SFX.deploy();
       muteBtn.textContent = isMuted ? "🔇" : "🔊";
       muteBtn.classList.toggle("muted", isMuted);
       try { localStorage.setItem("mergeDefenseMuted", isMuted ? "1" : "0"); } catch (_) {}
@@ -2766,13 +2915,15 @@
       rafId = requestAnimationFrame(loop);
     }
 
-    window.addEventListener("load", () => {
+    function initGame() {
       initStars();
       resizeCanvas();
       updateHUD();
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
-    });
+    }
+    initGame();
+    if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas);
   })();
   </script>
 </body>
