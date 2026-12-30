@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#02040c" />
+  <link rel="apple-touch-icon" sizes="180x180" href="merge-defense-180.png" />
+  <link rel="icon" type="image/png" sizes="180x180" href="merge-defense-180.png" />
+  <meta name="apple-mobile-web-app-title" content="合成守城" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>合成守城 · 星际突围版</title>
 
   <style>
@@ -815,6 +819,9 @@
     .intro #modalSub {color:#cbebff;font-size:13px;text-shadow:0 1px 4px black;position:relative}
     .intro #mainAction {position:relative;background:linear-gradient(#b8f6ff,#3ed7ff);color:#03182b;box-shadow:0 0 23px #0cc6ff54;letter-spacing:4px}
     @media (max-height:480px) { .intro #modalSub { display:none } }
+    #soundCheck {display:none}
+    .intro #soundCheck {display:block;position:relative;align-self:center;padding:7px 16px;background:#041629dc;border:1px solid #427a96;border-radius:20px;color:#b7efff;font:600 13px system-ui;cursor:pointer}
+    @media(max-height: 660px){.intro .modal {gap:5px;padding-bottom:8px}.intro #featurePills{display:none}}
   </style>
 </head>
 <body>
@@ -909,6 +916,7 @@
         </div>
         <div id="submitState" class="submit-state"></div>
       </div>
+      <button id="soundCheck" type="button" aria-live="polite">🔊 开启并试听</button>
       <button id="mainAction" class="btn btn-primary" style="height:46px; font-size:15px;">启动防线</button>
     </div>
   </div>
@@ -1060,15 +1068,33 @@
     try {
       isMuted = localStorage.getItem("mergeDefenseMuted") === "1";
     } catch (_) {}
-    muteBtn.textContent = isMuted ? "🔇" : "🔊";
-    muteBtn.classList.toggle("muted", isMuted);
+    const soundCheck = document.getElementById("soundCheck");
+    let soundAttempt = 0;
+    function audioReady() {
+      return !isMuted && audioCtx?.state === "running";
+    }
+
+    function syncSound() {
+      const ready = audioReady();
+      muteBtn.textContent = isMuted ? "🔇" : ready ? "🔊" : "🔈";
+      muteBtn.classList.toggle("muted", !ready);
+      muteBtn.setAttribute("aria-label", ready ? "关闭音效" : "开启并试听音效");
+      soundCheck.textContent = isMuted ? "🔇 已静音 · 开启并试听" : ready ? "🔊 再试听一次" : "🔊 开启并试听";
+    }
+    syncSound();
 
     function unlockAudio() {
+      if (isMuted) return;
+      if (audioCtx?.state === "closed") {
+        audioCtx = mix = null;
+        lastShot = lastBlast = -1;
+      }
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         try {
           audioCtx = new AC();
+          audioCtx.onstatechange = syncSound;
           mix = audioCtx.createGain();
           const compressor = audioCtx.createDynamicsCompressor();
           mix.connect(compressor);
@@ -1076,15 +1102,39 @@
           noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
           const data = noiseBuffer.getChannelData(0);
           for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-        } catch (_) { audioCtx = null; return; }
+        } catch (_) { audioCtx = mix = null; return; }
       }
-      if (audioCtx && audioCtx.state !== "running") {
-        audioCtx.resume().catch(() => {});
+      if (!audioReady()) {
+        try { audioCtx.resume().then(syncSound, syncSound); } catch (_) { syncSound(); }
       }
+      syncSound();
+    }
+
+    function playStartCue() {
+      if (isMuted) return;
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch (_) {}
+      const attempt = ++soundAttempt;
+      unlockAudio();
+      const startTime = audioCtx?.currentTime;
+      const check = (remaining) => {
+        if (attempt !== soundAttempt || isMuted) return;
+        if (audioReady() && audioCtx.currentTime > startTime) {
+          syncSound();
+          SFX.launch();
+        } else if (remaining && audioCtx) {
+          setTimeout(() => check(remaining - 1), 80);
+        } else {
+          soundCheck.textContent = "声音未启动 · 再试一次";
+          if (state.mode === "playing") showBanner("点右上角喇叭开启声音", "", 2.5);
+        }
+      };
+      check(40);
     }
 
     function playTone(freq, endFreq, dur, type = "sine", vol = 0.08, delay = 0) {
-      if (isMuted || !audioCtx) return;
+      if (!audioReady()) return;
       const now = audioCtx.currentTime + delay;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -1103,7 +1153,7 @@
     }
 
     function noiseSweep(from, to, duration, volume, attack = 0.012) {
-      if (!audioCtx || isMuted) return;
+      if (!audioReady()) return;
       const t = audioCtx.currentTime;
       const source = audioCtx.createBufferSource();
       source.buffer = noiseBuffer;
@@ -2605,11 +2655,10 @@
     // ==================== Start / Pause / Game Over ====================
     function startGame() {
       cancelDrag();
-      unlockAudio();
       state = createInitialState();
       state.mode = "playing";
       mainOverlay.classList.remove("show", "intro");
-      SFX.launch();
+      playStartCue();
       upgradeOverlay.classList.remove("show");
       pauseBtn.textContent = "Ⅱ";
       submitBtn.disabled = false;
@@ -2880,15 +2929,27 @@
     });
     submitBtn.addEventListener("click", submitScore);
 
-    muteBtn.addEventListener("click", () => {
-      unlockAudio();
-      isMuted = !isMuted;
-      if (mix) mix.gain.setTargetAtTime(isMuted ? 0 : 1, audioCtx.currentTime, .01);
-      if (!isMuted) SFX.deploy();
-      muteBtn.textContent = isMuted ? "🔇" : "🔊";
-      muteBtn.classList.toggle("muted", isMuted);
+    function setSound(enabled) {
+      ++soundAttempt;
+      isMuted = !enabled;
       try { localStorage.setItem("mergeDefenseMuted", isMuted ? "1" : "0"); } catch (_) {}
-    });
+      try {
+        if (!enabled && navigator.audioSession) navigator.audioSession.type = "auto";
+      } catch (_) {}
+      if (mix) mix.gain.setTargetAtTime(enabled ? 1 : 0, audioCtx.currentTime, .01);
+      syncSound();
+      if (enabled) playStartCue();
+    }
+
+    soundCheck.addEventListener("click", () => setSound(true));
+    muteBtn.addEventListener("click", () => setSound(!audioReady()));
+    function recoverAudio(ev) {
+      if (ev.target === muteBtn || ev.target === soundCheck) return;
+      if (audioCtx && !isMuted && !audioReady() && !document.hidden) unlockAudio();
+    }
+    document.addEventListener("visibilitychange", recoverAudio);
+    document.addEventListener("touchend", recoverAudio, { passive: true });
+    window.addEventListener("pageshow", recoverAudio);
 
     window.addEventListener("keydown", ev => {
       if (leaderboardOverlay.classList.contains("show")) return;
