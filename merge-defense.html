@@ -1,332 +1,974 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#12161b">
-  <title>合成守城</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#02040c" />
+  <title>合成守城 · 星际突围版</title>
+
   <style>
     :root {
-      --bg: #12161b;
-      --panel: #1b2229;
-      --panel-2: #222b33;
-      --line: #36434d;
-      --text: #f1f5f2;
-      --muted: #9aaba5;
-      --mint: #57d3a0;
-      --yellow: #f5c451;
-      --red: #f06d68;
-      --blue: #66a8ff;
+      --bg: #02030a;
+      --bg-2: #060b1d;
+      --panel: rgba(8, 14, 32, 0.88);
+      --panel-2: rgba(14, 24, 52, 0.84);
+      --line: rgba(120, 200, 255, 0.22);
+      --line-bright: rgba(34, 211, 238, 0.55);
+      --text: #e8f4ff;
+      --muted: #8aa0bf;
+      --cyan: #22d3ee;
+      --pink: #f472b6;
+      --gold: #fbbf24;
+      --red: #ff3b6b;
+      --mint: #34d399;
+      --common: #94a3b8;
+      --rare: #38bdf8;
+      --epic: #c084fc;
     }
-    * { box-sizing: border-box; }
-    html, body { min-height: 100%; }
-    body {
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
       margin: 0;
-      background: var(--bg);
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.14), transparent 40%),
+        radial-gradient(circle at 82% 18%, rgba(192, 132, 252, 0.12), transparent 38%),
+        radial-gradient(circle at 60% 90%, rgba(244, 114, 182, 0.08), transparent 42%),
+        var(--bg);
       color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
-      overscroll-behavior: none;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      overflow-x: hidden;
     }
-    button, input { font: inherit; }
-    button { color: inherit; }
+
     .app {
-      width: min(100% - 24px, 1040px);
+      width: 100%;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 18px 0 32px;
+      padding: 12px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100dvh;
     }
+
+    /* Topbar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 12px;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
-    .brand h1 {
+
+    .brand {
+      min-width: 0;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title {
       margin: 0;
-      font-size: 25px;
-      letter-spacing: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      background: linear-gradient(95deg, #ffffff 10%, #a5f3fc 55%, #c084fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.42));
+      line-height: 1.2;
     }
-    .brand p {
+
+    .badge-ver {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #04101f;
+      background: linear-gradient(110deg, #67e8f9, #38bdf8);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
+    }
+
+    .subtitle {
       margin: 3px 0 0;
-      color: var(--muted);
       font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .icon-actions { display: flex; gap: 8px; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
     .icon-btn {
-      width: 42px;
-      height: 42px;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(18, 30, 62, 0.72);
+      color: var(--text);
       display: grid;
       place-items: center;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      background: var(--panel);
       cursor: pointer;
-      font-size: 19px;
+      font-size: 16px;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
     }
-    .icon-btn:disabled { opacity: .45; cursor: default; }
+
+    .icon-btn:hover {
+      border-color: var(--line-bright);
+      background: rgba(34, 211, 238, 0.14);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.muted {
+      color: var(--muted);
+      opacity: 0.72;
+    }
+
+    /* HUD */
     .hud {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      overflow: hidden;
-      margin-bottom: 10px;
+      gap: 8px;
     }
+
     .stat {
-      min-width: 0;
-      padding: 8px 10px;
       background: var(--panel);
-      border-right: 1px solid var(--line);
-    }
-    .stat:last-child { border-right: 0; }
-    .stat-label {
-      display: block;
-      color: var(--muted);
-      font-size: 10px;
-      white-space: nowrap;
-    }
-    .stat-value {
-      display: block;
-      margin-top: 2px;
-      font-size: 19px;
-      font-weight: 800;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      position: relative;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    #waveEl { color: var(--cyan); text-shadow: 0 0 10px rgba(34, 211, 238, 0.55); }
+    #coreEl { color: var(--mint); text-shadow: 0 0 10px rgba(52, 211, 153, 0.45); }
+    #coreEl.low { color: var(--red); text-shadow: 0 0 12px rgba(255, 59, 107, 0.75); }
+    #coinsEl { color: var(--gold); text-shadow: 0 0 10px rgba(251, 191, 36, 0.45); }
+    #enemyEl { color: var(--pink); text-shadow: 0 0 10px rgba(244, 114, 182, 0.45); }
+    #scoreEl { color: #f8fafc; }
+
+    /* Battle Arena */
     .battle {
       position: relative;
-      border: 1px solid var(--line);
-      border-radius: 8px;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 300px;
+      max-height: 540px;
+      border-radius: 18px;
       overflow: hidden;
-      background: #17201e;
+      background: #040714;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      box-shadow: 0 0 36px rgba(34, 211, 238, 0.14), 0 16px 48px rgba(0, 0, 0, 0.6);
+      touch-action: none;
     }
-    canvas {
+
+    canvas#game {
       display: block;
       width: 100%;
-      height: min(65vh, 570px);
-      min-height: 430px;
-      touch-action: manipulation;
+      height: 100%;
+      cursor: pointer;
     }
-    .status {
+
+    /* In-arena overlays */
+    .streak-pill {
       position: absolute;
       top: 12px;
-      left: 50%;
-      translate: -50% 0;
-      max-width: calc(100% - 24px);
-      padding: 7px 11px;
-      border-radius: 6px;
-      background: rgba(18, 22, 27, .9);
-      border: 1px solid rgba(255,255,255,.12);
-      color: var(--text);
+      left: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(8, 14, 32, 0.8);
+      border: 1px solid rgba(251, 191, 36, 0.45);
       font-size: 12px;
+      font-weight: 800;
+      color: var(--gold);
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.65);
       pointer-events: none;
       opacity: 0;
-      transition: opacity .18s;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .status.show { opacity: 1; }
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .command {
-      min-height: 46px;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      padding: 0 15px;
-      background: var(--panel);
-      cursor: pointer;
-      font-weight: 750;
-    }
-    .command.primary {
-      border-color: #3a9e78;
-      background: var(--mint);
-      color: #092017;
-    }
-    .command.danger { color: #ffaaa6; }
-    .command:disabled { opacity: .42; cursor: default; }
-    .legend {
+      transform: translateY(-6px) scale(0.95);
+      transition: opacity 0.2s ease, transform 0.2s ease;
       display: flex;
-      gap: 12px;
       align-items: center;
-      min-width: 0;
-      color: var(--muted);
-      font-size: 11px;
-      padding-left: 4px;
+      gap: 6px;
+      z-index: 4;
     }
-    .legend strong { color: var(--text); font-weight: 650; }
+
+    .streak-pill.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .streak-pill.overdrive {
+      border-color: #fde047;
+      background: linear-gradient(110deg, rgba(251, 191, 36, 0.32), rgba(244, 114, 182, 0.28));
+      color: #fffbeb;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.55);
+      animation: pulseGlow 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 14px rgba(251, 191, 36, 0.4); }
+      to { box-shadow: 0 0 26px rgba(251, 191, 36, 0.85); }
+    }
+
+    .boss-bar-wrap {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(360px, 68%);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 4;
+    }
+
+    .boss-bar-wrap.show {
+      opacity: 1;
+    }
+
+    .boss-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #ffd1dc;
+      text-shadow: 0 0 8px rgba(255, 60, 120, 0.85);
+    }
+
+    .boss-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(20, 8, 22, 0.82);
+      border: 1px solid rgba(255, 60, 120, 0.5);
+      overflow: hidden;
+      box-shadow: 0 0 16px rgba(255, 45, 85, 0.35);
+    }
+
+    .boss-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff3b6b, #fb923c, #fbbf24);
+      box-shadow: 0 0 12px rgba(255, 59, 107, 0.8);
+      transition: width 0.08s linear;
+    }
+
+    .banner-status {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      padding: 10px 24px;
+      border-radius: 14px;
+      background: rgba(4, 10, 26, 0.8);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      font-size: clamp(18px, 3.2vw, 26px);
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: #e0f2fe;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.9);
+      box-shadow: 0 0 36px rgba(34, 211, 238, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+      z-index: 5;
+    }
+
+    .banner-status.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .banner-status.boss {
+      border-color: rgba(255, 59, 107, 0.75);
+      color: #ffe4e6;
+      text-shadow: 0 0 24px rgba(255, 45, 85, 0.95);
+      box-shadow: 0 0 42px rgba(255, 45, 85, 0.45);
+    }
+
+    .banner-status.gold {
+      border-color: rgba(251, 191, 36, 0.8);
+      color: #fef3c7;
+      text-shadow: 0 0 24px rgba(251, 191, 36, 0.95);
+      box-shadow: 0 0 42px rgba(251, 191, 36, 0.45);
+    }
+
+    .relic-strip {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      z-index: 3;
+      max-width: 78%;
+    }
+
+    .relic-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(8, 14, 32, 0.78);
+      border: 1px solid rgba(120, 200, 255, 0.3);
+      color: #bae6fd;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      flex: 1 1 200px;
+    }
+
+    .hint strong {
+      color: var(--cyan);
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--line-bright);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.28);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      border: none;
+      color: #1c1002;
+      background: linear-gradient(110deg, #ffe3ab, #ffa44f);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 0 26px rgba(251, 191, 36, 0.6);
+    }
+
+    .btn-emp {
+      border-color: rgba(34, 211, 238, 0.55);
+      color: #cffafe;
+      background: linear-gradient(120deg, rgba(6, 182, 212, 0.32), rgba(59, 130, 246, 0.24));
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.22);
+    }
+
+    .btn-emp.ready {
+      border-color: #67e8f9;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.5);
+    }
+
+    .btn-danger {
+      border-color: rgba(255, 59, 107, 0.38);
+      color: #fda4af;
+      background: rgba(136, 19, 55, 0.26);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      border-color: rgba(255, 59, 107, 0.72);
+      box-shadow: 0 0 16px rgba(255, 59, 107, 0.35);
+    }
+
+    /* Overlays */
     .overlay {
       position: fixed;
       inset: 0;
-      z-index: 20;
-      display: grid;
-      place-items: center;
-      padding: 18px;
-      background: rgba(7, 10, 12, .76);
+      background: rgba(2, 4, 14, 0.76);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
     }
-    .overlay[hidden] { display: none; }
-    .dialog {
-      width: min(100%, 430px);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 22px;
-      background: var(--panel);
-      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+
+    .overlay.show {
+      display: flex;
     }
-    .dialog h2 { margin: 0 0 8px; font-size: 23px; }
-    .dialog p {
-      margin: 0 0 17px;
-      color: var(--muted);
-      line-height: 1.65;
-      font-size: 13px;
-    }
-    .dialog-actions { display: flex; gap: 8px; }
-    .dialog-actions .command { flex: 1; }
-    .upgrade-grid { display: grid; gap: 8px; }
-    .upgrade {
+
+    .modal {
       width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      padding: 13px;
-      background: var(--panel-2);
-      text-align: left;
-      cursor: pointer;
+      max-width: 480px;
+      border-radius: 22px;
+      padding: 24px 22px;
+      background: linear-gradient(165deg, rgba(10, 18, 42, 0.96), rgba(4, 9, 24, 0.98));
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      box-shadow: 0 0 60px rgba(34, 211, 238, 0.16), 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
     }
-    .upgrade strong { display: block; color: var(--yellow); }
-    .upgrade span { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
-    .score-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
-    .score-form[hidden] { display: none; }
-    .score-form input {
-      min-width: 0;
-      min-height: 44px;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      padding: 0 11px;
-      background: #11171c;
+
+    .modal.wide {
+      max-width: 680px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      background: linear-gradient(95deg, #ffffff 10%, #a5f3fc 60%, #fde047 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 16px rgba(34, 211, 238, 0.45));
+    }
+
+    .modal-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .feature-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .feature-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.32);
+      color: #a5f3fc;
+    }
+
+    /* Rarity Upgrade Cards */
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+
+    .u-card {
+      --rc: var(--common);
+      position: relative;
+      padding: 15px 13px;
+      border-radius: 16px;
+      border: 2px solid var(--rc);
+      background: linear-gradient(155deg, color-mix(in srgb, var(--rc) 20%, rgba(10, 16, 36, 0.94)), rgba(5, 9, 24, 0.96));
+      box-shadow: 0 0 22px color-mix(in srgb, var(--rc) 26%, transparent);
       color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .u-card:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 0 32px color-mix(in srgb, var(--rc) 50%, transparent);
+    }
+
+    .u-card[data-rarity="common"] { --rc: var(--common); }
+    .u-card[data-rarity="rare"] { --rc: var(--rare); }
+    .u-card[data-rarity="epic"] { --rc: var(--epic); }
+
+    .u-rarity {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--rc);
+    }
+
+    .u-icon {
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .u-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .u-desc {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* Submit score */
+    .submit-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(14, 24, 52, 0.72);
+      border: 1px solid var(--line);
+    }
+
+    .submit-box.show {
+      display: flex;
+    }
+
+    .submit-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .submit-row input {
+      flex: 1;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(4, 9, 24, 0.85);
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 14px;
       outline: none;
     }
-    .score-form input:focus { border-color: var(--mint); }
-    .submit-state { min-height: 18px; margin-top: 8px; color: var(--muted); font-size: 12px; }
-    .leaderboard-list { margin: 12px 0 16px; padding: 0; list-style: none; }
-    .leaderboard-list li {
+
+    .submit-row input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.3);
+    }
+
+    .submit-state {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .result-grid {
       display: grid;
-      grid-template-columns: 28px minmax(0, 1fr) auto;
-      align-items: center;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      padding: 9px 2px;
-      border-bottom: 1px solid var(--line);
+    }
+
+    .result-item {
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(14, 24, 52, 0.68);
+      border: 1px solid var(--line);
+    }
+
+    .result-item span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .result-item strong {
+      font-size: 18px;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Leaderboard */
+    .lb-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 300px;
+      overflow-y: auto;
+      text-align: left;
+    }
+
+    .lb-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: rgba(14, 24, 52, 0.7);
+      border: 1px solid rgba(120, 200, 255, 0.14);
       font-size: 13px;
     }
-    .rank { color: var(--yellow); font-weight: 800; }
-    .player { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .result { text-align: right; color: var(--mint); font-weight: 750; }
-    .result small { display: block; color: var(--muted); font-weight: 500; }
-    @media (max-width: 680px) {
-      .app { width: min(100% - 14px, 1040px); padding-top: 10px; }
-      .brand p { display: none; }
-      .hud { grid-template-columns: repeat(5, 1fr); }
-      .stat { padding: 7px 5px; text-align: center; }
-      .stat-value { font-size: 16px; }
-      canvas { height: 58vh; min-height: 400px; }
-      .controls { grid-template-columns: 1fr auto; }
-      .legend { grid-column: 1 / -1; grid-row: 2; justify-content: center; padding: 2px 0 0; }
-      .command { padding: 0 12px; }
+
+    .lb-item.top {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: linear-gradient(95deg, rgba(251, 191, 36, 0.16), rgba(14, 24, 52, 0.78));
     }
+
+    .lb-rank {
+      width: 24px;
+      font-weight: 900;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lb-item.top .lb-rank {
+      color: var(--gold);
+    }
+
+    .lb-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .lb-meta {
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .lb-score {
+      font-weight: 800;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      min-width: 58px;
+      text-align: right;
+    }
+
+    .lb-empty {
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Responsive */
+    @media (max-width: 680px) {
+      .app {
+        padding: 8px 10px 14px;
+        gap: 8px;
+      }
+      .title { font-size: 17px; }
+      .subtitle { font-size: 11px; }
+      .hud { gap: 6px; }
+      .stat { padding: 6px 4px; border-radius: 10px; }
+      .stat-val { font-size: 15px; }
+      .battle {
+        aspect-ratio: 4 / 3;
+        min-height: 270px;
+      }
+      .upgrade-grid {
+        grid-template-columns: 1fr;
+      }
+      .controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .hint { flex: none; min-height: 34px; }
+      .btn-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1.28fr 1.12fr 1fr;
+        gap: 4px;
+      }
+      .btn-group .btn { min-width: 0; padding: 0 2px; }
+    }
+    .modal { max-height: 100%; overflow-y: auto; }
+    .modal > * { flex-shrink: 0; }
+    .submit-row input { min-width: 0; }
+    @media (max-width: 360px) {
+      .btn-group .btn { font-size: 11px; }
+    }
+
     @media (max-width: 390px) {
-      .brand h1 { font-size: 21px; }
-      .icon-btn { width: 39px; height: 39px; }
-      .stat-label { font-size: 9px; }
-      .stat-value { font-size: 14px; }
-      canvas { min-height: 380px; }
+      .stat-label { font-size: 10px; }
+      .stat-val { font-size: 14px; }
+      .btn { font-size: 12px; height: 38px; }
     }
   </style>
 </head>
-<body data-build="2026-07-25-v3-levels">
-  <main class="app">
+<body>
+  <div class="app">
     <header class="topbar">
       <div class="brand">
-        <h1>合成守城</h1>
-        <p>部署、合成、升级，守住越来越猛烈的敌潮。</p>
+        <div class="title-row">
+          <h1 class="title">合成守城</h1>
+          <span class="badge-ver">星际突围版</span>
+        </div>
+        <p class="subtitle">拖拽或点选合成高阶星塔，积攒连杀触发超神，释放 EMP 守住星核防线。</p>
       </div>
-      <div class="icon-actions">
-        <button class="icon-btn" id="leaderboardBtn" type="button" title="公共排行榜" aria-label="公共排行榜">🏆</button>
-        <button class="icon-btn" id="pauseBtn" type="button" title="暂停" aria-label="暂停" disabled>Ⅱ</button>
+      <div class="top-actions">
+        <button id="muteBtn" class="icon-btn" title="音效开关" aria-label="音效开关">🔊</button>
+        <button id="leaderboardBtn" class="icon-btn" title="公共排行榜" aria-label="公共排行榜">🏆</button>
+        <button id="pauseBtn" class="icon-btn" title="暂停/继续" aria-label="暂停">Ⅱ</button>
       </div>
     </header>
 
-    <section class="hud" aria-label="游戏状态">
-      <div class="stat"><span class="stat-label">关卡</span><span class="stat-value" id="waveEl">0-0</span></div>
-      <div class="stat"><span class="stat-label">城墙</span><span class="stat-value" id="coreEl">100</span></div>
-      <div class="stat"><span class="stat-label">金币</span><span class="stat-value" id="coinsEl">60</span></div>
-      <div class="stat"><span class="stat-label">敌人</span><span class="stat-value" id="enemyEl">0</span></div>
-      <div class="stat"><span class="stat-label">总分</span><span class="stat-value" id="scoreEl">0</span></div>
-    </section>
-
-    <section class="battle">
-      <canvas id="game" aria-label="合成守城战场"></canvas>
-      <div class="status" id="status"></div>
-    </section>
-
-    <section class="controls">
-      <div class="legend"><strong>同级炮塔</strong><span>连续点选即可合成</span></div>
-      <button class="command primary" id="buyBtn" type="button" disabled>部署炮塔 · 25</button>
-      <button class="command danger" id="sellBtn" type="button" disabled>出售</button>
-    </section>
-  </main>
-
-  <div class="overlay" id="mainOverlay">
-    <section class="dialog">
-      <h2 id="mainTitle">守城准备</h2>
-      <p id="mainText">敌人会从左侧进攻。部署炮塔，再将两座同级炮塔合成为更强等级。</p>
-      <div class="score-form" id="scoreForm" hidden>
-        <input id="nameInput" maxlength="20" autocomplete="nickname" placeholder="输入排行榜昵称">
-        <button class="command primary" id="submitBtn" type="button">提交成绩</button>
+    <section class="hud" aria-label="战斗状态">
+      <div class="stat">
+        <span class="stat-label">关卡</span>
+        <strong class="stat-val" id="waveEl">0-0</strong>
       </div>
-      <div class="submit-state" id="submitState"></div>
-      <div class="dialog-actions">
-        <button class="command primary" id="mainAction" type="button">开始守城</button>
+      <div class="stat">
+        <span class="stat-label">星核护盾</span>
+        <strong class="stat-val" id="coreEl">100</strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label">星币</span>
+        <strong class="stat-val" id="coinsEl">60</strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label">敌舰</span>
+        <strong class="stat-val" id="enemyEl">0</strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label">总分</span>
+        <strong class="stat-val" id="scoreEl">0</strong>
       </div>
     </section>
+
+    <main class="battle">
+      <canvas id="game"></canvas>
+      <div id="streakPill" class="streak-pill"></div>
+      <div id="bossBarWrap" class="boss-bar-wrap">
+        <div class="boss-bar-head">
+          <span id="bossNameEl">BOSS</span>
+          <span id="bossHpText">0 / 0</span>
+        </div>
+        <div class="boss-bar-track">
+          <div id="bossBarFill" class="boss-bar-fill"></div>
+        </div>
+      </div>
+      <div id="status" class="banner-status"></div>
+      <div id="relicStrip" class="relic-strip"></div>
+    </main>
+
+    <footer class="controls">
+      <div class="hint" id="hintText">
+        同级星塔<strong>点选或拖拽</strong>即可合成升级 · <strong>空格键</strong>释放 EMP 脉冲
+      </div>
+      <div class="btn-group">
+        <button id="buyBtn" class="btn btn-primary">部署 · 25 星币</button>
+        <button id="empBtn" class="btn btn-emp ready">🌀 EMP 脉冲</button>
+        <button id="sellBtn" class="btn btn-danger" disabled>回收</button>
+      </div>
+    </footer>
   </div>
 
-  <div class="overlay" id="upgradeOverlay" hidden>
-    <section class="dialog">
-      <h2 id="upgradeTitle">关卡完成</h2>
-      <p id="upgradeText">选择一项增援，下一关将立刻开始。</p>
-      <div class="upgrade-grid">
-        <button class="upgrade" type="button" data-upgrade="damage"><strong>强化弹药</strong><span>所有炮塔伤害提高 12%</span></button>
-        <button class="upgrade" type="button" data-upgrade="speed"><strong>快速装填</strong><span>所有炮塔射速提高 10%</span></button>
-        <button class="upgrade" type="button" data-upgrade="repair"><strong>紧急维修</strong><span>恢复 20 点城墙并获得 12 金币</span></button>
+  <!-- Start / Game Over Overlay -->
+  <div id="mainOverlay" class="overlay show">
+    <div class="modal">
+      <h2 class="modal-title" id="modalTitle">合成守城 · 星际突围</h2>
+      <p class="modal-sub" id="modalSub">
+        拖动同级星塔合成，每次缩短 EMP 冷却 1 秒。四级起可跨三路支援。每 3 关迎战星际 Boss，连杀 20 名敌舰开启「超神模式」！
+      </p>
+      <div class="feature-pills" id="featurePills">
+        <span class="feature-pill">✨ 霓虹星空粒子</span>
+        <span class="feature-pill">⚡ 连锁闪电 / 爆裂炮</span>
+        <span class="feature-pill">🔥 20 连杀超神</span>
+        <span class="feature-pill">🌀 EMP 清弹脉冲</span>
       </div>
-    </section>
+      <div class="result-grid" id="resultGrid" style="display:none;">
+        <div class="result-item"><span>抵达关卡</span><strong id="resWave">0-0</strong></div>
+        <div class="result-item"><span>最高连杀</span><strong id="resStreak">0</strong></div>
+        <div class="result-item"><span>最终总分</span><strong id="resScore">0</strong></div>
+      </div>
+      <div class="submit-box" id="submitBox">
+        <div class="submit-row">
+          <input id="nameInput" type="text" maxlength="20" placeholder="输入指挥官昵称上榜" />
+          <button id="submitBtn" class="btn btn-primary">提交</button>
+        </div>
+        <div id="submitState" class="submit-state"></div>
+      </div>
+      <button id="mainAction" class="btn btn-primary" style="height:46px; font-size:15px;">启动防线</button>
+    </div>
   </div>
 
-  <div class="overlay" id="leaderboardOverlay" hidden>
-    <section class="dialog">
-      <h2>公共排行榜</h2>
-      <p>所有玩家共享的合成守城成绩。</p>
-      <ol class="leaderboard-list" id="leaderboardList"></ol>
-      <div class="dialog-actions">
-        <button class="command" id="closeLeaderboard" type="button">关闭</button>
-      </div>
-    </section>
+  <!-- Rarity Upgrade Overlay -->
+  <div id="upgradeOverlay" class="overlay">
+    <div class="modal wide">
+      <h2 class="modal-title">星际增援协议</h2>
+      <p class="modal-sub" id="upgradeSub">本波敌潮已击溃，选择 1 项强化科技备战下一波</p>
+      <div class="upgrade-grid" id="upgradeGrid"></div>
+      <button class="btn" id="rerollBtn">免费换一组 · 1 次</button>
+    </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Leaderboard Overlay -->
+  <div id="leaderboardOverlay" class="overlay">
+    <div class="modal">
+      <h2 class="modal-title">全服指挥官榜</h2>
+      <p class="modal-sub">Supabase 公共排行榜 · 前 10 名</p>
+      <ol id="leaderboardList" class="lb-list"></ol>
+      <button id="closeLbBtn" class="btn">关闭</button>
+    </div>
+  </div>
+
   <script>
   (() => {
     "use strict";
 
+    // ==================== Supabase Config (Preserved) ====================
     const SUPABASE_URL = "https://jgfixbzsnblfcomjmxuc.supabase.co";
     const SUPABASE_KEY = "sb_publishable_trShHiFmgx3kTz_1kZPKqQ_qzMbAQnl";
     const SCORE_TABLE = "merge_defense_scores";
+    async function scoreRequest(query, entry) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(SUPABASE_URL + "/rest/v1/" + SCORE_TABLE + query, {
+          method: entry ? "POST" : "GET",
+          headers: { apikey: SUPABASE_KEY, ...(entry ? {"Content-Type":"application/json", Prefer:"return=minimal"} : {}) },
+          body: entry ? JSON.stringify(entry) : undefined,
+          signal: controller.signal
+        });
+        if (!response.ok) throw Error("Leaderboard " + response.status);
+        return entry ? null : await response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // ==================== Constants ====================
     const TOWER_COST = 25;
     const MAX_LEVEL = 6;
+    const SLOT_COLS = 4;
+    const SLOT_ROWS = 2;
+    const MAX_SLOTS = SLOT_COLS * SLOT_ROWS;
+
+    const LEVEL_COLORS = [
+      "#22d3ee", // 1 脉冲哨兵
+      "#38bdf8", // 2 双联激光
+      "#c084fc", // 3 离子连射
+      "#fbbf24", // 4 雷暴线圈
+      "#fb923c", // 5 超新星炮
+      "#f8fafc"  // 6 星环主宰
+    ];
+    const LEVEL_NAMES = [
+      "脉冲哨兵",
+      "双联激光",
+      "离子连射",
+      "雷暴线圈",
+      "超新星炮",
+      "星环主宰"
+    ];
+    const BOSS_NAMES = [
+      "重装歼星舰",
+      "机械巨蝎",
+      "蜂巢母舰",
+      "雷霆战神",
+      "虚空吞噬者"
+    ];
+    const STAR_PALETTE = ["#ffffff", "#a5d8ff", "#ffd6a5", "#d0bfff"];
+
+    const UPGRADE_POOL = [
+      { id: "damage", rarity: "common", icon: "🔫", name: "强化弹药", desc: "所有星塔基础伤害 +15%" },
+      { id: "speed", rarity: "common", icon: "⚡", name: "快速装填", desc: "所有星塔射速 +12%" },
+      { id: "repair", rarity: "common", icon: "🛡️", name: "紧急维修", desc: "星核护盾 +22，额外获得 14 星币" },
+      { id: "chain", rarity: "rare", icon: "🌩️", name: "连锁闪电", desc: "所有星塔命中概率触发电弧弹射 (+1 目标)" },
+      { id: "crit", rarity: "rare", icon: "💥", name: "暴击芯片", desc: "全局暴击率 +12%，暴击造成 1.85x 伤害" },
+      { id: "splash", rarity: "rare", icon: "☄️", name: "爆裂弹头", desc: "解锁溅射，基础伤害 36%，每级再加 14 个百分点" },
+      { id: "emp", rarity: "rare", icon: "🌀", name: "超频脉冲", desc: "EMP 脉冲冷却 -22%，伤害提高 40%" },
+      { id: "airdrop", rarity: "epic", icon: "📦", name: "量子空投", desc: "立刻获得 50 星币，并空降 1 座 2 级星塔" },
+      { id: "pierce", rarity: "epic", icon: "🔺", name: "穿甲矩阵", desc: "所有弹药穿透 +1 名敌舰，伤害额外 +15%" },
+      { id: "orbital", rarity: "epic", icon: "🛰️", name: "轨道激光", desc: "解锁/升级星环卫星，每 2.25 至 1.2 秒轰击敌舰" }
+    ];
+
+    // ==================== DOM References ====================
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
     const waveEl = document.getElementById("waveEl");
@@ -334,666 +976,1755 @@
     const coinsEl = document.getElementById("coinsEl");
     const enemyEl = document.getElementById("enemyEl");
     const scoreEl = document.getElementById("scoreEl");
-    const buyBtn = document.getElementById("buyBtn");
-    const sellBtn = document.getElementById("sellBtn");
-    const pauseBtn = document.getElementById("pauseBtn");
+    const streakPill = document.getElementById("streakPill");
+    const bossBarWrap = document.getElementById("bossBarWrap");
+    const bossNameEl = document.getElementById("bossNameEl");
+    const bossHpText = document.getElementById("bossHpText");
+    const bossBarFill = document.getElementById("bossBarFill");
     const statusEl = document.getElementById("status");
+    const relicStrip = document.getElementById("relicStrip");
+    const hintText = document.getElementById("hintText");
+
+    const buyBtn = document.getElementById("buyBtn");
+    const empBtn = document.getElementById("empBtn");
+    const sellBtn = document.getElementById("sellBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const leaderboardBtn = document.getElementById("leaderboardBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+
     const mainOverlay = document.getElementById("mainOverlay");
-    const mainTitle = document.getElementById("mainTitle");
-    const mainText = document.getElementById("mainText");
-    const mainAction = document.getElementById("mainAction");
-    const scoreForm = document.getElementById("scoreForm");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSub = document.getElementById("modalSub");
+    const featurePills = document.getElementById("featurePills");
+    const resultGrid = document.getElementById("resultGrid");
+    const resWave = document.getElementById("resWave");
+    const resStreak = document.getElementById("resStreak");
+    const resScore = document.getElementById("resScore");
+    const submitBox = document.getElementById("submitBox");
     const nameInput = document.getElementById("nameInput");
     const submitBtn = document.getElementById("submitBtn");
     const submitState = document.getElementById("submitState");
+    const mainAction = document.getElementById("mainAction");
+
     const upgradeOverlay = document.getElementById("upgradeOverlay");
-    const upgradeTitle = document.getElementById("upgradeTitle");
-    const upgradeText = document.getElementById("upgradeText");
+    const upgradeSub = document.getElementById("upgradeSub");
+    const upgradeGrid = document.getElementById("upgradeGrid");
+
     const leaderboardOverlay = document.getElementById("leaderboardOverlay");
     const leaderboardList = document.getElementById("leaderboardList");
+    const closeLbBtn = document.getElementById("closeLbBtn");
 
-    let width = 0;
-    let height = 0;
-    let dpr = 1;
-    let lastTime = 0;
-    let statusTimer = 0;
-    let client = null;
-    let enemyId = 0;
-    let resumeAfterLeaderboard = false;
+    // ==================== Web Audio Synthesizer ====================
+    let audioCtx = null;
+    let isMuted = false;
+    try {
+      isMuted = localStorage.getItem("mergeDefenseMuted") === "1";
+    } catch (_) {}
+    muteBtn.textContent = isMuted ? "🔇" : "🔊";
+    muteBtn.classList.toggle("muted", isMuted);
 
-    const state = {
-      mode: "ready",
-      wave: 0,
-      core: 100,
-      coins: 60,
-      score: 0,
-      spawned: 0,
-      waveTotal: 0,
-      spawnCooldown: 0,
-      selected: -1,
-      towers: Array(8).fill(null),
-      enemies: [],
-      bullets: [],
-      particles: [],
-      damageBoost: 1,
-      speedBoost: 1,
-      scoreSubmitted: false
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, endFreq, dur, type = "sine", vol = 0.08, delay = 0) {
+      if (isMuted || !audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    const SFX = {
+      shoot(lvl) {
+        const base = 520 + lvl * 80;
+        playTone(base, base * 0.45, 0.075, lvl >= 4 ? "sawtooth" : "triangle", 0.04);
+      },
+      hit(crit) {
+        playTone(crit ? 920 : 300, crit ? 420 : 120, crit ? 0.09 : 0.04, crit ? "square" : "sine", crit ? 0.05 : 0.02);
+      },
+      boom(big) {
+        playTone(big ? 150 : 210, 32, big ? 0.36 : 0.16, "sawtooth", big ? 0.12 : 0.06);
+        playTone(90, 28, big ? 0.4 : 0.18, "triangle", big ? 0.1 : 0.05);
+      },
+      merge(lvl) {
+        const root = 330 * Math.pow(1.12, lvl);
+        playTone(root, root * 1.02, 0.14, "triangle", 0.09, 0);
+        playTone(root * 1.25, root * 1.28, 0.16, "triangle", 0.09, 0.06);
+        playTone(root * 1.5, root * 2.0, 0.28, "sine", 0.1, 0.12);
+      },
+      deploy() {
+        playTone(220, 440, 0.12, "triangle", 0.08);
+      },
+      sell() {
+        playTone(540, 780, 0.1, "sine", 0.06);
+      },
+      emp() {
+        playTone(680, 70, 0.55, "sawtooth", 0.12);
+        playTone(220, 900, 0.4, "sine", 0.08, 0.05);
+      },
+      boss() {
+        playTone(130, 95, 0.45, "sawtooth", 0.1, 0);
+        playTone(120, 80, 0.55, "sawtooth", 0.1, 0.32);
+      },
+      overdrive() {
+        [523, 659, 784, 1046].forEach((f, i) => playTone(f, f * 1.04, 0.22, "triangle", 0.09, i * 0.07));
+      },
+      shieldHit() {
+        playTone(180, 55, 0.22, "square", 0.08);
+      },
+      upgrade() {
+        playTone(440, 660, 0.14, "sine", 0.08, 0);
+        playTone(660, 990, 0.2, "triangle", 0.08, 0.08);
+      },
+      lightning() {
+        playTone(1100, 260, 0.11, "sawtooth", 0.045);
+      }
     };
 
-    function getClient() {
-      if (!client && window.supabase) client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      return client;
-    }
+    // ==================== Canvas & Starfield ====================
+    let viewW = 800;
+    let viewH = 450;
+    let dpr = 1;
+    let stars = [];
 
-    function resize() {
-      const rect = canvas.getBoundingClientRect();
-      const oldWidth = width;
-      const oldHeight = height;
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
-      if (oldWidth > 0 && oldHeight > 0) {
-        const sx = width / oldWidth;
-        const sy = height / oldHeight;
-        state.enemies.forEach(e => { e.x *= sx; e.y *= sy; });
-        state.bullets.forEach(b => { b.x *= sx; b.y *= sy; });
-        state.particles.forEach(p => { p.x *= sx; p.y *= sy; });
+    function initStars() {
+      stars = [];
+      for (let i = 0; i < 120; i++) {
+        const layer = i < 70 ? 0 : i < 105 ? 1 : 2;
+        stars.push({
+          x: Math.random(),
+          y: Math.random(),
+          size: layer === 0 ? 1.1 : layer === 1 ? 1.8 : 2.7,
+          speed: layer === 0 ? 0.008 : layer === 1 ? 0.018 : 0.036,
+          alpha: 0.35 + Math.random() * 0.65,
+          phase: Math.random() * Math.PI * 2,
+          color: STAR_PALETTE[i % STAR_PALETTE.length]
+        });
       }
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      viewW = Math.max(300, rect.width);
+      viewH = Math.max(220, rect.height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw();
     }
 
+    // ==================== Geometry Helpers ====================
     function slotPosition(index) {
-      const cols = 4;
-      const col = index % cols;
-      const row = Math.floor(index / cols);
-      return {
-        x: width * (.18 + col * .215),
-        y: height * (.34 + row * .39),
-        radius: Math.max(27, Math.min(37, width * .043))
-      };
+      const col = index % SLOT_COLS;
+      const row = Math.floor(index / SLOT_COLS);
+      const x = viewW * (0.19 + col * 0.2);
+      const y = viewH * (0.34 + row * 0.34);
+      const r = Math.max(24, Math.min(36, viewW * 0.042));
+      return { x, y, r };
     }
 
-    function updateHud() {
-      waveEl.textContent = state.wave ? Math.ceil(state.wave / 3) + "-" + ((state.wave - 1) % 3 + 1) : "0-0";
-      coreEl.textContent = Math.max(0, Math.ceil(state.core));
-      coinsEl.textContent = state.coins;
-      enemyEl.textContent = state.enemies.length + Math.max(0, state.waveTotal - state.spawned);
-      scoreEl.textContent = state.score;
-      const active = state.mode === "running" || state.mode === "paused";
-      buyBtn.disabled = !active || state.coins < TOWER_COST || !state.towers.includes(null);
-      pauseBtn.disabled = !active;
-      pauseBtn.textContent = state.mode === "paused" ? "▶" : "Ⅱ";
-      pauseBtn.setAttribute("aria-label", state.mode === "paused" ? "继续" : "暂停");
-      pauseBtn.title = state.mode === "paused" ? "继续" : "暂停";
-      sellBtn.disabled = !active || state.selected < 0 || !state.towers[state.selected];
+    function laneY(lane) {
+      return viewH * (0.2 + lane * 0.3);
     }
 
-    function notify(message) {
-      statusEl.textContent = message;
-      statusEl.classList.add("show");
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => statusEl.classList.remove("show"), 1500);
-    }
-
-    function resetGame() {
-      state.mode = "running";
-      state.wave = 0;
-      state.core = 100;
-      state.coins = 60;
-      state.score = 0;
-      state.spawned = 0;
-      state.waveTotal = 0;
-      state.spawnCooldown = 0;
-      state.selected = -1;
-      state.towers = Array(8).fill(null);
-      state.enemies = [];
-      state.bullets = [];
-      state.particles = [];
-      state.damageBoost = 1;
-      state.speedBoost = 1;
-      state.scoreSubmitted = false;
-      submitBtn.disabled = false;
-      submitBtn.textContent = "提交成绩";
-      submitState.textContent = "";
-      mainOverlay.hidden = true;
-      scoreForm.hidden = true;
-      startWave();
-    }
-
-    function startWave() {
-      state.wave += 1;
-      const chapter = Math.ceil(state.wave / 3);
-      const stage = (state.wave - 1) % 3 + 1;
-      state.spawned = 0;
-      state.waveTotal = 7 + state.wave * 2 + chapter * 2 + (stage === 3 ? 1 : 0);
-      state.spawnCooldown = .45;
-      state.mode = "running";
-      upgradeOverlay.hidden = true;
-      lastTime = performance.now();
-      notify(stage === 3 ? "第 " + chapter + " 章终关 · Boss 来袭" : "第 " + chapter + " 章 · 第 " + stage + " 关");
-      updateHud();
-    }
-
-    function spawnEnemy() {
-      const stage = (state.wave - 1) % 3 + 1;
-      const boss = stage === 3 && state.spawned === state.waveTotal - 1;
-      const lane = Math.floor(Math.random() * 3);
-      const roll = Math.random();
-      let type = "normal";
-      if (!boss && state.wave >= 3 && roll < Math.min(.12 + state.wave * .012, .34)) type = "tank";
-      else if (!boss && state.wave >= 2 && roll > .72) type = "runner";
-      if (boss) type = "boss";
-      const hpBase = 42 * Math.pow(1.28, state.wave - 1);
-      const hpFactor = type === "boss" ? 8.5 : type === "tank" ? 2.5 : type === "runner" ? .58 : 1;
-      const speedBase = .041 + Math.min(.038, state.wave * .0022);
-      const speedFactor = type === "boss" ? .5 : type === "tank" ? .62 : type === "runner" ? 1.7 : 1;
-      const rewardBase = 4 + Math.floor(state.wave / 4);
-      const hp = hpBase * hpFactor * (.9 + Math.random() * .2);
-      state.enemies.push({
-        id: ++enemyId,
-        x: -35,
-        y: height * (.18 + lane * .32),
-        radius: type === "boss" ? 25 : type === "tank" ? 19 : type === "runner" ? 11 : 14,
-        hp,
-        maxHp: hp,
-        speed: speedBase * speedFactor,
-        damage: Math.round((10 + state.wave * 1.4) * (type === "boss" ? 3.2 : type === "tank" ? 1.45 : .95)),
-        reward: Math.round(rewardBase * (type === "boss" ? 9 : type === "tank" ? 2 : type === "runner" ? .8 : 1)),
-        boss,
-        type
-      });
-      state.spawned += 1;
-      state.spawnCooldown = Math.max(.28, .95 - state.wave * .032);
+    function bastionX() {
+      return viewW - 22;
     }
 
     function towerStats(level) {
+      const overdriveMul = state.streakPower > 0 ? 1.35 : 1;
+      const streakMul = state.streakCount >= 10 ? 1.2 : state.streakCount >= 5 ? 1.1 : 1;
+      const speedOD = state.streakPower > 0 ? 1.4 : 1;
       return {
-        damage: (12 + level * 7) * Math.pow(1.38, level - 1) * state.damageBoost,
-        interval: Math.max(.2, (.88 - level * .05) / state.speedBoost),
-        range: Math.max(90, width * (.17 + level * .015))
+        damage: (13 + level * 8) * Math.pow(1.4, level - 1) * [0, 1, 1, 1, 1.55, 1.8, 2.12][level] * (1 + state.arsenal * 0.12) * state.damageBoost * streakMul * overdriveMul,
+        interval: Math.max(0.14, (0.86 - level * 0.055) / (state.speedBoost * speedOD)),
+        range: Math.max(105, viewW * (0.21 + level * 0.022), level >= 4 ? viewH * (0.52 + (level - 4) * 0.06) : 0)
       };
     }
 
-    function buyTower(preferredIndex) {
-      if (state.mode !== "running" && state.mode !== "paused") return;
-      if (state.coins < TOWER_COST) return notify("金币不足");
-      let index = Number.isInteger(preferredIndex) && state.towers[preferredIndex] === null
-        ? preferredIndex
-        : state.towers.indexOf(null);
-      if (index < 0) return notify("炮塔位已满，请先合成");
-      state.coins -= TOWER_COST;
-      state.towers[index] = { level: 1, cooldown: Math.random() * .3 };
-      state.selected = index;
-      burst(slotPosition(index).x, slotPosition(index).y, "#57d3a0", 12);
-      notify("已部署 1 级炮塔");
-      updateHud();
+    function sellValue(level) {
+      return 8 * Math.pow(2, level - 1);
     }
 
-    function handleSlot(index) {
-      const tower = state.towers[index];
-      if (!tower) {
-        if (state.selected >= 0 && state.towers[state.selected]) {
-          state.towers[index] = state.towers[state.selected];
-          state.towers[state.selected] = null;
-          state.selected = index;
-          notify("炮塔已移动");
-        } else {
-          buyTower(index);
-        }
-        updateHud();
-        return;
+    function formatStage(wave) {
+      if (wave <= 0) return "0-0";
+      const chapter = Math.ceil(wave / 3);
+      const stage = ((wave - 1) % 3) + 1;
+      return `${chapter}-${stage}`;
+    }
+
+    // ==================== Game State ====================
+    let state = createInitialState();
+    let rafId = null;
+    let lastTs = 0;
+
+    function createInitialState() {
+      return {
+        mode: "title", // title | playing | paused | upgrade | over
+        wave: 0,
+        core: 100,
+        maxCore: 100,
+        coins: 60,
+        score: 0,
+        damageBoost: 1,
+        arsenal: 0,
+        speedBoost: 1,
+        critChance: 0.06,
+        chainLevel: 0,
+        splashLevel: 0,
+        pierceBonus: 0,
+        orbitalLevel: 0,
+        orbitalTimer: 2.0,
+        empCooldownMax: 10,
+        empCooldown: 0,
+        empDmgMul: 1,
+        empWaves: [],
+        towers: Array(MAX_SLOTS).fill(null),
+        selectedSlot: -1,
+        dragSlot: -1,
+        dragPos: { x: 0, y: 0 },
+        hoverSlot: -1,
+        enemies: [],
+        bullets: [],
+        enemyBullets: [],
+        particles: [],
+        shockwaves: [],
+        lightnings: [],
+        floaters: [],
+        orbitalBeams: [],
+        spawnRemaining: 0,
+        spawnTotal: 0,
+        spawnTimer: 0,
+        bossSpawned: false,
+        waveClearDelay: 0,
+        streakCount: 0,
+        maxStreak: 0,
+        streakTimer: 0,
+        streakPower: 0,
+        streakCooldown: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+        hitFlashBastion: 0,
+        bannerText: "",
+        bannerType: "",
+        bannerTimer: 0,
+        relics: {},
+        scoreSubmitted: false
+      };
+    }
+
+    // ==================== VFX Helpers ====================
+    function showBanner(text, type = "", duration = 1.9) {
+      state.bannerText = text;
+      state.bannerType = type;
+      state.bannerTimer = duration;
+      statusEl.textContent = text;
+      statusEl.className = "banner-status show" + (type ? ` ${type}` : "");
+    }
+
+    function shake(mag, dur = 0.22) {
+      state.shakeMag = Math.max(state.shakeMag, mag);
+      state.shakeTime = Math.max(state.shakeTime, dur);
+    }
+
+    function burst(x, y, color, count = 12, speedMax = 150) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 25 + Math.random() * speedMax;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 2 + Math.random() * 3.5,
+          life: 0.35 + Math.random() * 0.45,
+          maxLife: 0.8,
+          color
+        });
       }
-      if (state.selected < 0) {
-        state.selected = index;
-        notify(tower.level + " 级炮塔已选中");
-      } else if (state.selected === index) {
-        state.selected = -1;
+    }
+
+    function spawnShockwave(x, y, maxR, color, lineWidth = 3, dur = 0.42) {
+      state.shockwaves.push({ x, y, r: 8, maxR, color, lineWidth, life: dur, maxLife: dur });
+    }
+
+    function addFloater(x, y, text, color = "#e8f4ff", size = 13, bold = false) {
+      state.floaters.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: y - 10,
+        vy: -42 - Math.random() * 18,
+        text,
+        color,
+        size,
+        bold,
+        life: 0.72,
+        maxLife: 0.72
+      });
+    }
+
+    // ==================== Wave & Spawning ====================
+    function startWave(waveNum) {
+      state.wave = waveNum;
+      const chapter = Math.ceil(waveNum / 3);
+      const stage = ((waveNum - 1) % 3) + 1;
+      state.spawnTotal = 7 + waveNum * 2 + chapter * 2 + (stage === 3 ? 1 : 0);
+      state.spawnRemaining = state.spawnTotal;
+      state.spawnTimer = 0.45;
+      state.bossSpawned = false;
+      state.waveClearDelay = 0;
+
+      if (stage === 3) {
+        const bossName = BOSS_NAMES[(chapter - 1) % BOSS_NAMES.length];
+        showBanner(`⚠ 章节 Boss · ${bossName}`, "boss", 2.4);
+        SFX.boss();
       } else {
-        const selectedTower = state.towers[state.selected];
-        if (selectedTower && selectedTower.level === tower.level && tower.level < MAX_LEVEL) {
-          const oldIndex = state.selected;
-          tower.level += 1;
-          tower.cooldown = 0;
-          state.towers[oldIndex] = null;
-          state.selected = index;
-          state.score += tower.level * 25;
-          const p = slotPosition(index);
-          burst(p.x, p.y, "#f5c451", 24);
-          notify("合成为 " + tower.level + " 级炮塔");
-        } else if (tower.level >= MAX_LEVEL && selectedTower && selectedTower.level === tower.level) {
-          notify("已达到最高等级");
-          state.selected = index;
-        } else {
-          state.selected = index;
-          notify(tower.level + " 级炮塔已选中");
-        }
+        showBanner(`第 ${formatStage(waveNum)} 波 · 敌潮来袭`, "", 1.6);
       }
-      updateHud();
+      updateHUD();
+    }
+
+    function spawnEnemy() {
+      const w = state.wave;
+      const chapter = Math.ceil(w / 3);
+      const stage = ((w - 1) % 3) + 1;
+      const isBoss = stage === 3 && state.spawnRemaining === 1 && !state.bossSpawned;
+
+      let type = "normal";
+      if (isBoss) {
+        type = "boss";
+        state.bossSpawned = true;
+      } else {
+        const roll = Math.random();
+        if (w >= 3 && roll < Math.min(0.14 + w * 0.012, 0.34)) type = "tank";
+        else if (w >= 2 && roll > 0.72) type = "runner";
+      }
+
+      const lane = isBoss ? 1 : Math.floor(Math.random() * 3);
+      const hpBase = 42 * Math.pow(1.27, Math.min(15, w - 1)) * Math.pow(1.39, Math.max(0, w - 16)) * (0.9 + Math.random() * 0.2);
+      const speedBase = (0.042 + Math.min(0.038, w * 0.0022)) * viewW;
+      const rewardBase = 4 + Math.floor(w / 4);
+
+      const cfg = {
+        normal: { hp: 1.0, spd: 1.0, dmg: 0.95, coins: 1.0, score: 18 + w * 4, r: 14, color: "#f472b6" },
+        runner: { hp: 0.6, spd: 1.65, dmg: 0.95, coins: 0.85, score: 25 + w * 4, r: 11, color: "#38bdf8" },
+        tank:   { hp: 2.5, spd: 0.62, dmg: 1.45, coins: 2.0, score: 36 + w * 4, r: 19, color: "#a78bfa" },
+        boss:   { hp: 8.6, spd: 0.45, dmg: 3.2, coins: 10.0, score: 280 + w * 28, r: 28, color: "#fbbf24" }
+      }[type];
+
+      const maxHp = Math.round(hpBase * cfg.hp);
+      state.enemies.push({
+        id: Math.random().toString(36).slice(2),
+        type,
+        name: isBoss ? BOSS_NAMES[(chapter - 1) % BOSS_NAMES.length] : "",
+        x: -cfg.r - 10,
+        y: laneY(lane),
+        lane,
+        hp: maxHp,
+        maxHp,
+        speed: speedBase * cfg.spd,
+        dmg: Math.round((10 + w * 1.4) * cfg.dmg),
+        coins: Math.max(2, Math.round(rewardBase * cfg.coins)),
+        score: cfg.score,
+        r: cfg.r,
+        color: cfg.color,
+        hitFlash: 0,
+        slowTimer: 0,
+        shootTimer: isBoss ? 2.8 : 999,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // ==================== Tower Actions ====================
+    function deployTower(preferredSlot = -1, level = 1, free = false) {
+      if (!free && state.coins < TOWER_COST) return false;
+      let idx = preferredSlot;
+      if (idx < 0 || state.towers[idx] !== null) {
+        idx = state.towers.findIndex(t => t === null);
+      }
+      if (idx < 0) return false;
+      if (!free) state.coins -= TOWER_COST;
+      state.towers[idx] = {
+        level,
+        cooldown: 0.15,
+        angle: Math.PI,
+        recoil: 0,
+        targetId: null,
+        pulse: Math.random() * Math.PI * 2
+      };
+      const pos = slotPosition(idx);
+      burst(pos.x, pos.y, LEVEL_COLORS[level - 1], 14, 110);
+      spawnShockwave(pos.x, pos.y, pos.r * 1.9, LEVEL_COLORS[level - 1], 2.5, 0.32);
+      if (!free) SFX.deploy();
+      state.selectedSlot = idx;
+      updateHUD();
+      return true;
+    }
+
+    function mergeTowers(fromIdx, toIdx) {
+      const a = state.towers[fromIdx];
+      const b = state.towers[toIdx];
+      if (!a || !b || fromIdx === toIdx || a.level !== b.level || a.level >= MAX_LEVEL) return false;
+      const newLevel = a.level + 1;
+      state.towers[toIdx] = {
+        level: newLevel,
+        cooldown: 0.08,
+        angle: b.angle,
+        recoil: 0,
+        targetId: null,
+        pulse: 0
+      };
+      state.towers[fromIdx] = null;
+      state.selectedSlot = toIdx;
+      const gain = newLevel * 30;
+      state.score += gain;
+      state.empCooldown = Math.max(0, state.empCooldown - 1);
+      const pos = slotPosition(toIdx);
+      const col = LEVEL_COLORS[newLevel - 1];
+      burst(pos.x, pos.y, col, 26, 175);
+      spawnShockwave(pos.x, pos.y, pos.r * 2.8, col, 4, 0.45);
+      addFloater(pos.x, pos.y - 18, `Lv.${newLevel} ${LEVEL_NAMES[newLevel - 1]}!`, col, 14, true);
+      shake(newLevel >= 5 ? 6 : 3.5, 0.2);
+      SFX.merge(newLevel);
+      updateHUD();
+      return true;
     }
 
     function sellSelected() {
-      if (state.selected < 0) return;
-      const tower = state.towers[state.selected];
-      if (!tower) return;
-      const refund = 8 * Math.pow(2, tower.level - 1);
+      const idx = state.selectedSlot;
+      if (idx < 0 || !state.towers[idx]) return;
+      const t = state.towers[idx];
+      const refund = sellValue(t.level);
       state.coins += refund;
-      state.towers[state.selected] = null;
-      state.selected = -1;
-      notify("出售获得 " + refund + " 金币");
-      updateHud();
+      state.towers[idx] = null;
+      state.selectedSlot = -1;
+      const pos = slotPosition(idx);
+      burst(pos.x, pos.y, "#fbbf24", 12, 95);
+      addFloater(pos.x, pos.y, `+${refund}`, "#fbbf24", 14, true);
+      SFX.sell();
+      updateHUD();
     }
 
-    function slotAt(x, y) {
-      for (let i = 0; i < state.towers.length; i += 1) {
-        const p = slotPosition(i);
-        if (Math.hypot(x - p.x, y - p.y) <= p.radius + 9) return i;
-      }
-      return -1;
-    }
-
-    function shoot(index, tower, target) {
-      const p = slotPosition(index);
-      const stats = towerStats(tower.level);
-      state.bullets.push({
-        x: p.x,
-        y: p.y,
-        targetId: target.id,
-        damage: stats.damage,
-        speed: width * .78,
-        color: tower.level >= 5 ? "#f5c451" : tower.level >= 3 ? "#66a8ff" : "#57d3a0"
+    function triggerEMP() {
+      if (state.mode !== "playing" || state.empCooldown > 0) return;
+      state.empCooldown = state.empCooldownMax;
+      const originX = bastionX();
+      const originY = viewH * 0.5;
+      state.empWaves.push({
+        x: originX,
+        radius: 18,
+        maxRadius: viewW * 1.18,
+        speed: viewW * 1.35,
+        hitIds: new Set()
       });
-      tower.cooldown = stats.interval;
+      // Clear enemy projectiles
+      const cleared = state.enemyBullets.length;
+      state.enemyBullets.forEach(b => burst(b.x, b.y, "#67e8f9", 5, 80));
+      state.enemyBullets = [];
+      if (cleared > 0) addFloater(viewW * 0.5, viewH * 0.26, `清除 ${cleared} 枚敌弹`, "#67e8f9", 14, true);
+      shake(7, 0.28);
+      SFX.emp();
+      updateHUD();
     }
 
-    function updateTowers(dt) {
-      state.towers.forEach((tower, index) => {
-        if (!tower) return;
-        tower.cooldown -= dt;
-        if (tower.cooldown > 0) return;
-        const p = slotPosition(index);
-        const range = towerStats(tower.level).range;
-        let target = null;
-        let progress = -Infinity;
-        state.enemies.forEach(enemy => {
-          const distance = Math.hypot(enemy.x - p.x, enemy.y - p.y);
-          if (distance <= range && enemy.x > progress) {
-            target = enemy;
-            progress = enemy.x;
+    // ==================== Combat ====================
+    function dealDamage(enemy, rawDmg, hitX, hitY, color, isCrit = false, sourceType = "bullet") {
+      if (!enemy || enemy.hp <= 0) return;
+      const dmg = Math.max(1, Math.round(rawDmg));
+      enemy.hp -= dmg;
+      enemy.hitFlash = 0.08;
+      if (sourceType !== "emp") {
+        addFloater(hitX, hitY, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? "#fde047" : color, isCrit ? 15 : 11, isCrit);
+      }
+      if (enemy.hp <= 0) {
+        onEnemyKilled(enemy);
+      }
+    }
+
+    function onEnemyKilled(enemy) {
+      state.coins += enemy.coins;
+      state.score += enemy.score;
+      const isBoss = enemy.type === "boss";
+      burst(enemy.x, enemy.y, enemy.color, isBoss ? 42 : 16, isBoss ? 220 : 135);
+      spawnShockwave(enemy.x, enemy.y, isBoss ? 92 : 34, enemy.color, isBoss ? 5 : 2.5, isBoss ? 0.55 : 0.3);
+      addFloater(enemy.x, enemy.y - 12, `+${enemy.coins}◈`, "#fbbf24", isBoss ? 16 : 12, true);
+      shake(isBoss ? 11 : enemy.type === "tank" ? 4.5 : 1.5, isBoss ? 0.45 : 0.14);
+      SFX.boom(isBoss);
+
+      // Killstreak & Overdrive
+      state.streakCount++;
+      state.streakTimer = 4.0;
+      if (state.streakCount > state.maxStreak) state.maxStreak = state.streakCount;
+
+      if (state.streakCount % 20 === 0 && state.streakCooldown <= 0 && state.streakPower <= 0) {
+        state.streakPower = 6.0;
+        state.core = Math.min(state.maxCore, state.core + 15);
+        spawnShockwave(viewW * 0.5, viewH * 0.5, viewW * 0.72, "#fbbf24", 6, 0.7);
+        showBanner("🔥 超神模式启动！+35% 伤害 +40% 射速", "gold", 2.2);
+        addFloater(bastionX() - 40, viewH * 0.42, "护盾 +15", "#34d399", 15, true);
+        shake(8, 0.32);
+        SFX.overdrive();
+      }
+    }
+
+    function fireChainLightning(startEnemy, baseDmg) {
+      const maxJumps = 1 + state.chainLevel;
+      const visited = new Set([startEnemy.id]);
+      let curr = startEnemy;
+      for (let j = 0; j < maxJumps; j++) {
+        let best = null;
+        let bestD = 155;
+        for (const e of state.enemies) {
+          if (e.hp <= 0 || visited.has(e.id)) continue;
+          const d = Math.hypot(e.x - curr.x, e.y - curr.y);
+          if (d < bestD) {
+            bestD = d;
+            best = e;
           }
+        }
+        if (!best) break;
+        visited.add(best.id);
+        state.lightnings.push({
+          x1: curr.x, y1: curr.y, x2: best.x, y2: best.y,
+          life: 0.14, maxLife: 0.14, color: "#67e8f9"
         });
-        if (target) shoot(index, tower, target);
-      });
+        dealDamage(best, baseDmg * 0.65, best.x, best.y, "#67e8f9", false, "chain");
+        curr = best;
+      }
+      SFX.lightning();
     }
 
-    function updateBullets(dt) {
-      for (let i = state.bullets.length - 1; i >= 0; i -= 1) {
-        const bullet = state.bullets[i];
-        const target = state.enemies.find(e => e.id === bullet.targetId);
-        if (!target) {
-          state.bullets.splice(i, 1);
-          continue;
-        }
-        const dx = target.x - bullet.x;
-        const dy = target.y - bullet.y;
-        const distance = Math.hypot(dx, dy);
-        const step = bullet.speed * dt;
-        if (distance <= step + target.radius) {
-          target.hp -= bullet.damage;
-          burst(target.x, target.y, bullet.color, 4);
-          state.bullets.splice(i, 1);
-        } else {
-          bullet.x += dx / distance * step;
-          bullet.y += dy / distance * step;
+    // ==================== Update Loop ====================
+    function update(dt) {
+      // Ambient stars always move gently
+      for (const s of stars) {
+        s.x -= s.speed * dt * (state.streakPower > 0 ? 2.2 : 1);
+        if (s.x < 0) {
+          s.x = 1;
+          s.y = Math.random();
         }
       }
-    }
 
-    function updateEnemies(dt) {
-      for (let i = state.enemies.length - 1; i >= 0; i -= 1) {
-        const enemy = state.enemies[i];
-        if (enemy.hp <= 0) {
-          state.coins += enemy.reward;
-          state.score += Math.round((enemy.boss ? 220 : enemy.type === "tank" ? 34 : enemy.type === "runner" ? 24 : 18) + state.wave * (enemy.boss ? 24 : 4));
-          burst(enemy.x, enemy.y, enemy.boss ? "#f5c451" : enemy.type === "tank" ? "#9b86d7" : "#f06d68", enemy.boss ? 32 : 13);
+      if (state.mode !== "playing") return;
+
+      // Timers
+      if (state.bannerTimer > 0) {
+        state.bannerTimer -= dt;
+        if (state.bannerTimer <= 0) statusEl.classList.remove("show");
+      }
+      if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+      if (state.hitFlashBastion > 0) state.hitFlashBastion = Math.max(0, state.hitFlashBastion - dt);
+      if (state.empCooldown > 0) state.empCooldown = Math.max(0, state.empCooldown - dt);
+
+      // Killstreak timers
+      if (state.streakTimer > 0) {
+        state.streakTimer -= dt;
+        if (state.streakTimer <= 0) {
+          state.streakCount = 0;
+        }
+      }
+      if (state.streakPower > 0) {
+        state.streakPower -= dt;
+        if (state.streakPower <= 0) {
+          state.streakPower = 0;
+          state.streakCooldown = 12;
+        }
+      } else if (state.streakCooldown > 0) {
+        state.streakCooldown = Math.max(0, state.streakCooldown - dt);
+      }
+
+      // Spawning
+      if (state.spawnRemaining > 0) {
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnEnemy();
+          state.spawnRemaining--;
+          state.spawnTimer = Math.max(0.28, 0.94 - state.wave * 0.03);
+        }
+      }
+
+      // Orbital Laser Upgrade
+      if (state.orbitalLevel > 0 && state.enemies.length > 0) {
+        state.orbitalTimer -= dt;
+        if (state.orbitalTimer <= 0) {
+          state.orbitalTimer = Math.max(1.2, 2.5 - state.orbitalLevel * 0.25);
+          const target = [...state.enemies].filter(e => e.hp > 0).sort((a, b) => b.x - a.x)[0];
+          if (target) {
+            const dmg = (48 + state.wave * 10) * state.orbitalLevel * state.damageBoost;
+            state.orbitalBeams.push({ x: target.x, y: target.y, life: 0.34, maxLife: 0.34 });
+            burst(target.x, target.y, "#c084fc", 20, 150);
+            spawnShockwave(target.x, target.y, 48, "#c084fc", 3.5, 0.36);
+            dealDamage(target, dmg, target.x, target.y, "#c084fc", true, "orbital");
+            SFX.lightning();
+          }
+        }
+      }
+
+      // Towers
+      for (let i = 0; i < MAX_SLOTS; i++) {
+        const t = state.towers[i];
+        if (!t) continue;
+        t.pulse += dt * 3;
+        t.recoil = Math.max(0, t.recoil - dt * 18);
+        t.cooldown -= dt;
+        if (t.cooldown > 0) continue;
+
+        const pos = slotPosition(i);
+        const st = towerStats(t.level);
+        let best = null;
+        let maxProg = -999;
+        for (const e of state.enemies) {
+          if (e.hp <= 0) continue;
+          const d = Math.hypot(e.x - pos.x, e.y - pos.y);
+          if (d <= st.range && e.x > maxProg) {
+            maxProg = e.x;
+            best = e;
+          }
+        }
+        if (!best) continue;
+
+        // Lead fast targets, especially when firing across lanes.
+        const dx = best.x - pos.x, dy = best.y - pos.y;
+        const velocity = best.speed * (best.slowTimer > 0 ? 0.42 : 1);
+        const flight = Math.hypot(dx, dy) / (viewW * 0.85);
+        t.angle = Math.atan2(dy, dx + velocity * flight);
+        t.recoil = 5;
+        t.cooldown = st.interval;
+        const speed = viewW * 0.85;
+        const col = LEVEL_COLORS[t.level - 1];
+        const isCrit = Math.random() < state.critChance;
+        const dmg = st.damage * (isCrit ? 1.85 : 1);
+
+        // Multi-barrel visuals for Lv.2 / Lv.3
+        const offsets = t.level === 2 ? [-5, 5] : t.level === 3 ? [-6, 0, 6] : [0];
+        const perpX = -Math.sin(t.angle);
+        const perpY = Math.cos(t.angle);
+        const dmgSplit = t.level === 2 ? 0.56 : t.level === 3 ? 0.42 : 1;
+
+        for (const off of offsets) {
+          state.bullets.push({
+            x: pos.x + Math.cos(t.angle) * (pos.r * 0.65) + perpX * off,
+            y: pos.y + Math.sin(t.angle) * (pos.r * 0.65) + perpY * off,
+            vx: Math.cos(t.angle) * speed,
+            vy: Math.sin(t.angle) * speed,
+            damage: dmg * dmgSplit,
+            level: t.level,
+            isCrit,
+            color: col,
+            pierceLeft: (t.level >= 6 ? 2 : t.level >= 3 ? 1 : 0) + state.pierceBonus,
+            splash: t.level >= 5 || state.splashLevel > 0,
+            splashRadius: (t.level >= 5 ? 62 : 46) + state.splashLevel * 12,
+            chain: t.level === 4 || t.level >= 6 || state.chainLevel > 0,
+            hitIds: new Set(),
+            life: 1.6
+          });
+        }
+        SFX.shoot(t.level);
+      }
+
+      // Player Bullets
+      for (let i = state.bullets.length - 1; i >= 0; i--) {
+        const b = state.bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.life -= dt;
+        let remove = b.life <= 0 || b.x < -30 || b.x > viewW + 30 || b.y < -30 || b.y > viewH + 30;
+        if (!remove) {
+          for (const e of state.enemies) {
+            if (e.hp <= 0 || b.hitIds.has(e.id)) continue;
+            if (Math.hypot(e.x - b.x, e.y - b.y) <= e.r + 7) {
+              b.hitIds.add(e.id);
+              burst(b.x, b.y, b.color, 5, 85);
+              dealDamage(e, b.damage, b.x, b.y, b.color, b.isCrit);
+              SFX.hit(b.isCrit);
+
+              if (b.splash) {
+                spawnShockwave(b.x, b.y, b.splashRadius, b.color, 2, 0.24);
+                const splashDmg = b.damage * (0.36 + state.splashLevel * 0.14);
+                for (const other of state.enemies) {
+                  if (other.id === e.id || other.hp <= 0) continue;
+                  if (Math.hypot(other.x - b.x, other.y - b.y) <= b.splashRadius) {
+                    dealDamage(other, splashDmg, other.x, other.y, b.color, false, "splash");
+                  }
+                }
+              }
+              if (b.chain && (b.level === 4 || b.level >= 6 || Math.random() < 0.35 + state.chainLevel * 0.15)) {
+                fireChainLightning(e, b.damage);
+              }
+              if (b.pierceLeft > 0) {
+                b.pierceLeft--;
+              } else {
+                remove = true;
+                break;
+              }
+            }
+          }
+        }
+        if (remove) state.bullets.splice(i, 1);
+      }
+
+      // EMP Waves
+      for (let i = state.empWaves.length - 1; i >= 0; i--) {
+        const wv = state.empWaves[i];
+        wv.radius += wv.speed * dt;
+        for (const e of state.enemies) {
+          if (e.hp <= 0 || wv.hitIds.has(e.id)) continue;
+          const d = Math.hypot(e.x - wv.x, e.y - viewH * 0.5);
+          if (Math.abs(d - wv.radius) < 42) {
+            wv.hitIds.add(e.id);
+            const empDmg = (55 + state.wave * 18) * state.empDmgMul;
+            dealDamage(e, empDmg, e.x, e.y, "#67e8f9", true, "emp");
+            e.x = Math.max(-e.r, e.x - (e.type === "boss" ? 26 : 54));
+            e.slowTimer = Math.max(e.slowTimer, 1.8);
+            burst(e.x, e.y, "#67e8f9", 10, 110);
+          }
+        }
+        if (wv.radius >= wv.maxRadius) state.empWaves.splice(i, 1);
+      }
+
+      // Enemies
+      const bx = bastionX();
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const e = state.enemies[i];
+        if (e.hp <= 0) {
           state.enemies.splice(i, 1);
           continue;
         }
-        enemy.x += enemy.speed * width * dt;
-        if (enemy.x - enemy.radius > width) {
-          state.core -= enemy.damage;
-          burst(width - 8, enemy.y, "#f06d68", 18);
+        e.phase += dt * 4;
+        if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+        if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
+        const spdMul = e.slowTimer > 0 ? 0.42 : 1;
+        e.x += e.speed * spdMul * dt;
+
+        // Boss fires plasma orbs toward bastion
+        if (e.type === "boss" && e.x > 40 && e.x < bx - 120) {
+          e.shootTimer -= dt;
+          if (e.shootTimer <= 0) {
+            e.shootTimer = 2.9;
+            state.enemyBullets.push({
+              x: e.x + e.r,
+              y: e.y,
+              vx: viewW * 0.28,
+              vy: (viewH * 0.5 - e.y) * 0.15,
+              r: 8,
+              dmg: 6 + Math.floor(state.wave / 2)
+            });
+          }
+        }
+
+        if (e.x + e.r >= bx) {
+          state.core = Math.max(0, state.core - e.dmg);
+          state.hitFlashBastion = 0.25;
+          burst(bx, e.y, "#ff3b6b", 20, 160);
+          spawnShockwave(bx, e.y, 44, "#ff3b6b", 3, 0.3);
+          addFloater(bx - 16, e.y, `-${e.dmg}`, "#ff3b6b", 15, true);
+          shake(8, 0.26);
+          SFX.shieldHit();
           state.enemies.splice(i, 1);
           if (state.core <= 0) {
-            state.core = 0;
-            gameOver();
+            triggerGameOver();
             return;
           }
         }
       }
-    }
 
-    function burst(x, y, color, amount) {
-      for (let i = 0; i < amount; i += 1) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 25 + Math.random() * 85;
-        state.particles.push({
-          x, y, color,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: .35 + Math.random() * .45
-        });
+      // Enemy Bullets
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = state.enemyBullets[i];
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+        if (eb.x >= bx) {
+          state.core = Math.max(0, state.core - eb.dmg);
+          state.hitFlashBastion = 0.2;
+          burst(bx, eb.y, "#ff3b6b", 12, 120);
+          addFloater(bx - 14, eb.y, `-${eb.dmg}`, "#ff3b6b", 14, true);
+          shake(5, 0.18);
+          SFX.shieldHit();
+          state.enemyBullets.splice(i, 1);
+          if (state.core <= 0) {
+            triggerGameOver();
+            return;
+          }
+        }
       }
-    }
 
-    function updateParticles(dt) {
-      for (let i = state.particles.length - 1; i >= 0; i -= 1) {
+      // Particles & Effects
+      for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
         p.life -= dt;
         if (p.life <= 0) state.particles.splice(i, 1);
-        else {
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.vx *= .96;
-          p.vy *= .96;
+      }
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.life -= dt;
+        const p = 1 - sw.life / sw.maxLife;
+        sw.r = sw.maxR * p;
+        if (sw.life <= 0) state.shockwaves.splice(i, 1);
+      }
+      for (let i = state.lightnings.length - 1; i >= 0; i--) {
+        state.lightnings[i].life -= dt;
+        if (state.lightnings[i].life <= 0) state.lightnings.splice(i, 1);
+      }
+      for (let i = state.orbitalBeams.length - 1; i >= 0; i--) {
+        state.orbitalBeams[i].life -= dt;
+        if (state.orbitalBeams[i].life <= 0) state.orbitalBeams.splice(i, 1);
+      }
+      for (let i = state.floaters.length - 1; i >= 0; i--) {
+        const f = state.floaters[i];
+        f.y += f.vy * dt;
+        f.vy *= 0.96;
+        f.life -= dt;
+        if (f.life <= 0) state.floaters.splice(i, 1);
+      }
+
+      // Wave Clear Check
+      if (state.spawnRemaining <= 0 && state.enemies.length === 0) {
+        state.waveClearDelay += dt;
+        if (state.waveClearDelay >= 0.9) {
+          const bonusCoins = 12 + state.wave * 2;
+          const bonusScore = state.wave * 50;
+          state.coins += bonusCoins;
+          state.score += bonusScore;
+          openUpgradeModal();
         }
       }
+
+      updateHUD();
     }
 
-    function update(dt) {
-      if (state.spawned < state.waveTotal) {
-        state.spawnCooldown -= dt;
-        if (state.spawnCooldown <= 0) spawnEnemy();
+    // ==================== Rendering ====================
+    function render() {
+      ctx.save();
+      if (state.shakeTime > 0) {
+        const amt = state.shakeMag * (state.shakeTime / 0.25);
+        ctx.translate((Math.random() - 0.5) * amt * 2, (Math.random() - 0.5) * amt * 2);
       }
-      updateTowers(dt);
-      updateBullets(dt);
-      updateEnemies(dt);
-      updateParticles(dt);
-      if (state.mode === "running" && state.spawned >= state.waveTotal && state.enemies.length === 0) {
-        state.mode = "between";
-        state.coins += 10 + state.wave;
-        state.score += state.wave * 40;
-        state.selected = -1;
-        const chapter = Math.ceil(state.wave / 3);
-        const stage = (state.wave - 1) % 3 + 1;
-        upgradeTitle.textContent = "第 " + chapter + "-" + stage + " 关完成";
-        upgradeText.textContent = stage === 3
-          ? "新章节敌人生命、速度和重甲比例都会明显提高。"
-          : "下一关敌人更强，选择一项增援后继续。";
-        upgradeOverlay.hidden = false;
-      }
-      updateHud();
-    }
 
-    function drawBackground() {
-      ctx.fillStyle = "#17201e";
-      ctx.fillRect(0, 0, width, height);
-      ctx.strokeStyle = "rgba(110, 151, 133, .12)";
+      // Space backdrop
+      const bg = ctx.createLinearGradient(0, 0, viewW, viewH);
+      bg.addColorStop(0, "#02040f");
+      bg.addColorStop(0.55, "#060d24");
+      bg.addColorStop(1, "#0b0720");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Nebula glows
+      const g1 = ctx.createRadialGradient(viewW * 0.22, viewH * 0.28, 0, viewW * 0.22, viewH * 0.28, viewW * 0.42);
+      g1.addColorStop(0, state.streakPower > 0 ? "rgba(251,191,36,0.16)" : "rgba(34,211,238,0.10)");
+      g1.addColorStop(1, "transparent");
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      const g2 = ctx.createRadialGradient(viewW * 0.78, viewH * 0.72, 0, viewW * 0.78, viewH * 0.72, viewW * 0.4);
+      g2.addColorStop(0, "rgba(192,132,252,0.10)");
+      g2.addColorStop(1, "transparent");
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Stars
+      const now = performance.now() * 0.002;
+      for (const s of stars) {
+        const tw = 0.7 + 0.3 * Math.sin(now + s.phase);
+        ctx.globalAlpha = s.alpha * tw;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x * viewW, s.y * viewH, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Subtle tactical grid
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
       ctx.lineWidth = 1;
-      const grid = 40;
-      for (let x = 0; x < width; x += grid) {
+      for (let x = 0; x < viewW; x += 48) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
+        ctx.lineTo(x, viewH);
         ctx.stroke();
       }
-      for (let y = 0; y < height; y += grid) {
+      for (let y = 0; y < viewH; y += 48) {
         ctx.beginPath();
         ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
+        ctx.lineTo(viewW, y);
         ctx.stroke();
       }
-      ctx.fillStyle = "rgba(240, 109, 104, .12)";
-      ctx.fillRect(width - 22, 0, 22, height);
-      ctx.fillStyle = "#f06d68";
-      ctx.fillRect(width - 5, 0, 5, height);
-    }
 
-    function drawSlots() {
-      state.towers.forEach((tower, index) => {
-        const p = slotPosition(index);
-        const selected = state.selected === index;
+      // 3 glowing attack lanes
+      for (let lane = 0; lane < 3; lane++) {
+        const y = laneY(lane);
+        const lg = ctx.createLinearGradient(0, y, bastionX(), y);
+        lg.addColorStop(0, "rgba(244,114,182,0.28)");
+        lg.addColorStop(0.5, "rgba(56,189,248,0.12)");
+        lg.addColorStop(1, "rgba(52,211,153,0.22)");
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 12]);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius + (selected ? 5 : 0), 0, Math.PI * 2);
-        ctx.fillStyle = selected ? "rgba(245, 196, 81, .16)" : "rgba(255,255,255,.035)";
-        ctx.fill();
-        ctx.strokeStyle = selected ? "#f5c451" : "rgba(154, 171, 165, .34)";
-        ctx.lineWidth = selected ? 3 : 1.5;
+        ctx.moveTo(0, y);
+        ctx.lineTo(bastionX(), y);
         ctx.stroke();
-        if (!tower) {
-          ctx.fillStyle = "rgba(154, 171, 165, .42)";
-          ctx.font = "22px system-ui";
+        ctx.setLineDash([]);
+      }
+
+      // Right-side Energy Bastion
+      const bx = bastionX();
+      const bGrad = ctx.createLinearGradient(bx - 18, 0, viewW, 0);
+      bGrad.addColorStop(0, "transparent");
+      bGrad.addColorStop(1, state.hitFlashBastion > 0 ? "rgba(255,59,107,0.55)" : "rgba(34,211,238,0.28)");
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(bx - 18, 0, viewW - bx + 18, viewH);
+
+      ctx.strokeStyle = state.hitFlashBastion > 0 ? "#ff3b6b" : "#22d3ee";
+      ctx.lineWidth = 4;
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = state.hitFlashBastion > 0 ? "#ff3b6b" : "#22d3ee";
+      ctx.beginPath();
+      ctx.moveTo(bx, 0);
+      ctx.lineTo(bx, viewH);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Tower Range Ring (Selected)
+      if (state.selectedSlot >= 0 && state.towers[state.selectedSlot]) {
+        const sp = slotPosition(state.selectedSlot);
+        const range = towerStats(state.towers[state.selectedSlot].level).range;
+        ctx.fillStyle = "rgba(34, 211, 238, 0.055)";
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, range, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Merge Partner Hint
+      const activeIdx = state.dragSlot >= 0 ? state.dragSlot : state.selectedSlot;
+      const activeTower = activeIdx >= 0 ? state.towers[activeIdx] : null;
+
+      // Slots & Towers
+      for (let i = 0; i < MAX_SLOTS; i++) {
+        const pos = slotPosition(i);
+        const t = state.towers[i];
+        const isSel = i === state.selectedSlot;
+        const canMerge = activeTower && t && i !== activeIdx && t.level === activeTower.level && t.level < MAX_LEVEL;
+
+        // Hex/circle base pad
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.fillStyle = "rgba(10, 18, 42, 0.72)";
+        ctx.strokeStyle = canMerge
+          ? "#fde047"
+          : isSel
+            ? "#22d3ee"
+            : i === state.hoverSlot
+              ? "rgba(120,200,255,0.65)"
+              : "rgba(120,200,255,0.22)";
+        ctx.lineWidth = canMerge || isSel ? 2.5 : 1.5;
+        if (canMerge) {
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = "#fbbf24";
+        }
+        drawHex(ctx, pos.r * 0.96);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        if (!t) {
+          ctx.fillStyle = "rgba(120,200,255,0.25)";
+          ctx.font = "bold 18px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("+", p.x, p.y - 1);
-          return;
+          ctx.fillText("+", 0, 1);
         }
-        const colors = ["#57d3a0", "#66a8ff", "#c27cff", "#f5c451", "#ff8b5f", "#f1f5f2"];
-        ctx.fillStyle = colors[tower.level - 1];
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius * .64, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#11171c";
-        ctx.fillRect(p.x - 5, p.y - p.radius * .95, 10, p.radius * .7);
-        ctx.fillStyle = "#11171c";
-        ctx.font = "800 13px system-ui";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(String(tower.level), p.x, p.y + 1);
-      });
-    }
+        ctx.restore();
 
-    function drawEnemies() {
-      state.enemies.forEach(enemy => {
-        const enemyColor = enemy.type === "boss" ? "#f5c451" : enemy.type === "tank" ? "#9b86d7" : enemy.type === "runner" ? "#66a8ff" : "#f06d68";
-        ctx.fillStyle = enemyColor;
-        ctx.beginPath();
-        ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#2b1515";
-        ctx.beginPath();
-        ctx.arc(enemy.x + enemy.radius * .25, enemy.y - enemy.radius * .12, enemy.radius * .3, 0, Math.PI * 2);
-        ctx.fill();
-        const barWidth = enemy.radius * 2.2;
-        ctx.fillStyle = "rgba(0,0,0,.48)";
-        ctx.fillRect(enemy.x - barWidth / 2, enemy.y - enemy.radius - 9, barWidth, 4);
-        ctx.fillStyle = enemy.type === "boss" ? "#f5c451" : enemy.type === "tank" ? "#c7b7ff" : "#57d3a0";
-        ctx.fillRect(enemy.x - barWidth / 2, enemy.y - enemy.radius - 9, barWidth * Math.max(0, enemy.hp / enemy.maxHp), 4);
-      });
-    }
+        if (t && i !== state.dragSlot) {
+          drawTower(pos.x, pos.y, pos.r, t);
+        }
+      }
 
-    function drawBullets() {
-      state.bullets.forEach(bullet => {
-        ctx.fillStyle = bullet.color;
-        ctx.beginPath();
-        ctx.arc(bullet.x, bullet.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
+      // Dragged Tower
+      if (state.dragSlot >= 0 && state.towers[state.dragSlot]) {
+        const pos = slotPosition(state.dragSlot);
+        ctx.globalAlpha = 0.92;
+        drawTower(state.dragPos.x, state.dragPos.y, pos.r * 1.08, state.towers[state.dragSlot]);
+        ctx.globalAlpha = 1;
+      }
 
-    function drawParticles() {
-      state.particles.forEach(p => {
-        ctx.globalAlpha = Math.min(1, p.life * 2);
+      // EMP Waves
+      for (const wv of state.empWaves) {
+        ctx.save();
+        ctx.strokeStyle = "#67e8f9";
+        ctx.lineWidth = 8;
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = "#22d3ee";
+        ctx.globalAlpha = Math.max(0, 1 - wv.radius / wv.maxRadius);
+        ctx.beginPath();
+        ctx.arc(wv.x, viewH * 0.5, wv.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Enemies
+      for (const e of state.enemies) {
+        drawEnemy(e);
+      }
+
+      // Orbital Beams
+      for (const ob of state.orbitalBeams) {
+        const a = ob.life / ob.maxLife;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = "#e879f9";
+        ctx.lineWidth = 22 * a;
+        ctx.shadowBlur = 28;
+        ctx.shadowColor = "#c084fc";
+        ctx.beginPath();
+        ctx.moveTo(ob.x, 0);
+        ctx.lineTo(ob.x, ob.y);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 6 * a;
+        ctx.beginPath();
+        ctx.moveTo(ob.x, 0);
+        ctx.lineTo(ob.x, ob.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Bullets
+      for (const b of state.bullets) {
+        ctx.save();
+        ctx.strokeStyle = b.color;
+        ctx.fillStyle = "#ffffff";
+        ctx.lineWidth = b.isCrit ? 4.5 : 3;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = b.color;
+        const len = 14;
+        const norm = Math.hypot(b.vx, b.vy) || 1;
+        const dx = (b.vx / norm) * len;
+        const dy = (b.vy / norm) * len;
+        ctx.beginPath();
+        ctx.moveTo(b.x - dx, b.y - dy);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.isCrit ? 3.5 : 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Enemy Bullets
+      for (const eb of state.enemyBullets) {
+        ctx.save();
+        ctx.fillStyle = "#ff3b6b";
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = "#ff3b6b";
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffe4e6";
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, eb.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Chain Lightning
+      for (const l of state.lightnings) {
+        ctx.save();
+        ctx.globalAlpha = l.life / l.maxLife;
+        ctx.strokeStyle = "#67e8f9";
+        ctx.lineWidth = 2.6;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = "#22d3ee";
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        const mx = (l.x1 + l.x2) / 2 + (Math.random() - 0.5) * 18;
+        const my = (l.y1 + l.y2) / 2 + (Math.random() - 0.5) * 18;
+        ctx.lineTo(mx, my);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Shockwaves
+      for (const sw of state.shockwaves) {
+        ctx.save();
+        ctx.globalAlpha = sw.life / sw.maxLife;
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = sw.lineWidth;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = sw.color;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Particles
+      for (const p of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
         ctx.fillStyle = p.color;
-        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
-      });
-      ctx.globalAlpha = 1;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Floating numbers
+      for (const f of state.floaters) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+        ctx.fillStyle = f.color;
+        ctx.font = `${f.bold ? "900" : "700"} ${f.size}px Inter, system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = "rgba(0,0,0,0.9)";
+        ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
     }
 
-    function drawPause() {
-      if (state.mode !== "paused") return;
-      ctx.fillStyle = "rgba(10, 13, 16, .65)";
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = "#f1f5f2";
-      ctx.font = "800 28px system-ui";
+    function drawHex(c, r) {
+      c.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k - Math.PI / 6;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (k === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+    }
+
+    function drawTower(x, y, r, t) {
+      const col = LEVEL_COLORS[t.level - 1];
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Overdrive golden aura
+      if (state.streakPower > 0 || state.streakCount >= 10) {
+        ctx.strokeStyle = state.streakPower > 0 ? "rgba(253,224,71,0.85)" : "rgba(251,191,36,0.45)";
+        ctx.lineWidth = state.streakPower > 0 ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (0.86 + 0.08 * Math.sin(t.pulse * 2)), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Lv.6 orbital ring
+      if (t.level >= 6) {
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+        ctx.stroke();
+        const ox = Math.cos(t.pulse) * r * 0.88;
+        const oy = Math.sin(t.pulse) * r * 0.88;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ox, oy, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Turret barrel rotated
+      ctx.save();
+      ctx.rotate(t.angle);
+      ctx.translate(-t.recoil, 0);
+      ctx.fillStyle = col;
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = col;
+      if (t.level === 2) {
+        ctx.fillRect(0, -8, r * 0.68, 4.5);
+        ctx.fillRect(0, 3.5, r * 0.68, 4.5);
+      } else if (t.level === 3) {
+        ctx.fillRect(0, -9, r * 0.62, 3.5);
+        ctx.fillRect(0, -2, r * 0.78, 4);
+        ctx.fillRect(0, 5.5, r * 0.62, 3.5);
+      } else if (t.level >= 5) {
+        ctx.fillRect(0, -7, r * 0.82, 14);
+      } else {
+        ctx.fillRect(0, -4.5, r * 0.72, 9);
+      }
+      ctx.restore();
+
+      // Core body
+      ctx.fillStyle = "#081228";
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.6;
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = col;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Level numeral
+      ctx.fillStyle = col;
+      ctx.font = `900 ${Math.round(r * 0.46)}px Inter, system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("已暂停", width / 2, height / 2);
+      ctx.fillText(String(t.level), 0, 1);
+
+      ctx.restore();
     }
 
-    function draw() {
-      drawBackground();
-      drawSlots();
-      drawEnemies();
-      drawBullets();
-      drawParticles();
-      drawPause();
+    function drawEnemy(e) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      const col = e.hitFlash > 0 ? "#ffffff" : e.slowTimer > 0 ? "#67e8f9" : e.color;
+      ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : "rgba(12, 10, 28, 0.9)";
+      ctx.strokeStyle = col;
+      ctx.lineWidth = e.type === "boss" ? 3.5 : 2.2;
+      ctx.shadowBlur = e.type === "boss" ? 22 : 12;
+      ctx.shadowColor = col;
+
+      if (e.type === "boss") {
+        // Menacing star destroyer polygon
+        ctx.beginPath();
+        ctx.moveTo(e.r, 0);
+        ctx.lineTo(e.r * 0.2, -e.r * 0.88);
+        ctx.lineTo(-e.r * 0.9, -e.r * 0.6);
+        ctx.lineTo(-e.r * 0.55, 0);
+        ctx.lineTo(-e.r * 0.9, e.r * 0.6);
+        ctx.lineTo(e.r * 0.2, e.r * 0.88);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Glowing core
+        ctx.fillStyle = "#ff3b6b";
+        ctx.beginPath();
+        ctx.arc(0, 0, 7 + Math.sin(e.phase) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (e.type === "runner") {
+        ctx.beginPath();
+        ctx.moveTo(e.r, 0);
+        ctx.lineTo(-e.r, -e.r * 0.72);
+        ctx.lineTo(-e.r * 0.45, 0);
+        ctx.lineTo(-e.r, e.r * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (e.type === "tank") {
+        drawHex(ctx, e.r);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(e.r, 0);
+        ctx.lineTo(0, -e.r * 0.8);
+        ctx.lineTo(-e.r, 0);
+        ctx.lineTo(0, e.r * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.shadowBlur = 0;
+
+      // Mini HP bar for non-boss enemies
+      if (e.type !== "boss" && e.hp < e.maxHp) {
+        const bw = e.r * 2;
+        const bh = 4;
+        const pct = Math.max(0, e.hp / e.maxHp);
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fillRect(-bw / 2, -e.r - 10, bw, bh);
+        ctx.fillStyle = col;
+        ctx.fillRect(-bw / 2, -e.r - 10, bw * pct, bh);
+      }
+
+      ctx.restore();
     }
 
-    function loop(now) {
-      const dt = Math.min(.033, Math.max(0, (now - lastTime) / 1000 || 0));
-      lastTime = now;
-      if (state.mode === "running") update(dt);
-      else if (state.particles.length) updateParticles(dt);
-      draw();
-      requestAnimationFrame(loop);
+    // ==================== HUD & UI Sync ====================
+    function canForge() {
+      const levels = new Set();
+      for (const tower of state.towers) {
+        if (!tower || (tower.level < MAX_LEVEL && levels.has(tower.level))) return false;
+        levels.add(tower.level);
+      }
+      return true;
+    }
+
+    function forgeCost() {
+      return 200 + state.arsenal * 100;
+    }
+
+    function buyOrForge() {
+      if (state.mode !== "playing") return;
+      if (!canForge()) return deployTower();
+      if (state.coins < forgeCost()) return;
+      state.coins -= forgeCost();
+      state.arsenal++;
+      SFX.upgrade();
+      showBanner("全塔锻造 · 火力 +" + state.arsenal * 12 + "%", "gold", 1.4);
+      updateHUD();
+    }
+
+    function updateHUD() {
+      waveEl.textContent = formatStage(state.wave);
+      coreEl.textContent = String(state.core);
+      coreEl.classList.toggle("low", state.core <= 30);
+      coinsEl.textContent = String(state.coins);
+      enemyEl.textContent = String(state.enemies.length + state.spawnRemaining);
+      scoreEl.textContent = String(state.score);
+
+      const hasEmpty = state.towers.some(t => t === null);
+      const forge = !hasEmpty && canForge();
+      buyBtn.textContent = forge ? "锻造 · " + forgeCost() : "部署 · 25 星币";
+      buyBtn.disabled = state.mode !== "playing" || (forge ? state.coins < forgeCost() : !hasEmpty || state.coins < TOWER_COST);
+      sellBtn.disabled = state.mode !== "playing" || state.selectedSlot < 0 || !state.towers[state.selectedSlot];
+
+      if (state.selectedSlot >= 0 && state.towers[state.selectedSlot]) {
+        const lvl = state.towers[state.selectedSlot].level;
+        sellBtn.textContent = `回收 +${sellValue(lvl)}`;
+
+      } else {
+        sellBtn.textContent = "回收";
+      }
+      const selected = state.towers[state.selectedSlot];
+      const hint = forge ? "全塔火力 +" + state.arsenal * 12 + "% · 锻造再加 12%，本局有效"
+        : !hasEmpty ? "阵地已满 · 合成同级星塔腾出位置"
+        : selected ? "Lv." + selected.level + " " + LEVEL_NAMES[selected.level - 1] +
+          (selected.level === MAX_LEVEL ? " · 已满级" : " · 同级合成，EMP 冷却 −1 秒")
+        : "拖动同级塔合成 · EMP 减速敌舰并清除敌弹";
+      if (hintText.textContent !== hint) hintText.textContent = hint;
+
+      if (state.empCooldown > 0) {
+        empBtn.disabled = true;
+        empBtn.classList.remove("ready");
+        empBtn.textContent = `🌀 充能 ${Math.ceil(state.empCooldown)}s`;
+      } else {
+        empBtn.disabled = state.mode !== "playing";
+        empBtn.classList.add("ready");
+        empBtn.textContent = "🌀 EMP 脉冲";
+      }
+
+      // Streak pill
+      if (state.streakPower > 0) {
+        streakPill.className = "streak-pill show overdrive";
+        streakPill.textContent = `🔥 超神模式 ${state.streakPower.toFixed(1)}s`;
+      } else if (state.streakCount >= 3) {
+        streakPill.className = "streak-pill show";
+        const bonus = state.streakCount >= 10 ? " · 伤害+20%" : state.streakCount >= 5 ? " · 伤害+10%" : "";
+        streakPill.textContent = `⚡ ${state.streakCount} 连杀${bonus}`;
+      } else {
+        streakPill.className = "streak-pill";
+      }
+
+      // Boss HP bar
+      const boss = state.enemies.find(e => e.type === "boss" && e.hp > 0);
+      if (boss) {
+        bossBarWrap.classList.add("show");
+        bossNameEl.textContent = `BOSS · ${boss.name}`;
+        bossHpText.textContent = `${Math.max(0, Math.round(boss.hp))} / ${boss.maxHp}`;
+        bossBarFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+      } else {
+        bossBarWrap.classList.remove("show");
+      }
+
+      // Relic tags
+      if (relicStrip.dataset.wave === String(state.wave)) return;
+      relicStrip.dataset.wave = String(state.wave);
+      relicStrip.innerHTML = Object.entries(state.relics)
+        .map(([k, v]) => `<span class="relic-tag">${k} ${v > 1 ? "Lv." + v : ""}</span>`)
+        .join("");
+    }
+
+    // ==================== Upgrade Modal ====================
+    const rerollBtn = document.getElementById("rerollBtn");
+    rerollBtn.addEventListener("click", () => {
+      if (state.mode !== "upgrade" || rerollBtn.disabled) return;
+      rerollBtn.disabled = true;
+      rerollBtn.textContent = "本波已换卡";
+      rollCards([...upgradeGrid.children].map(card => card.dataset.id));
+    });
+
+    function openUpgradeModal() {
+      state.mode = "upgrade";
+      cancelDrag();
+      const next = state.wave + 1;
+      const threat = next % 3 ? "下一波 " + formatStage(next) : "即将迎战 " + BOSS_NAMES[(next / 3 - 1) % BOSS_NAMES.length];
+      upgradeSub.textContent = threat + " · 护盾 " + state.core + "/" + state.maxCore + " · 选择一项强化";
+      rerollBtn.disabled = false;
+      rerollBtn.textContent = "免费换一组 · 1 次";
+      rollCards([]);
+    }
+
+    function rollCards(excluded) {
+      const shuffled = UPGRADE_POOL.filter(({id}) => {
+        if (excluded.includes(id)) return false;
+        if (id === "crit") return state.critChance < 0.65;
+        if (id === "speed") return state.speedBoost < 0.805 / 0.14;
+        if (id === "repair") return state.core < state.maxCore;
+        if (id === "airdrop") return state.towers.includes(null);
+        return true;
+      });
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      // Guarantee at least 1 rare/epic choice
+      const picks = shuffled.slice(0, 3);
+      if (!picks.some(p => p.rarity !== "common")) {
+        const special = shuffled.find(p => p.rarity !== "common");
+        if (special) picks[2] = special;
+      }
+
+      upgradeGrid.innerHTML = picks.map(item => `
+        <button class="u-card" data-rarity="${item.rarity}" data-id="${item.id}">
+          <span class="u-rarity">${item.rarity === "epic" ? "史诗" : item.rarity === "rare" ? "稀有" : "普通"}</span>
+          <span class="u-icon">${item.icon}</span>
+          <span class="u-name">${item.name}</span>
+          <span class="u-desc">${item.desc}</span>
+        </button>
+      `).join("");
+
+      upgradeGrid.querySelectorAll(".u-card").forEach(btn => {
+        btn.addEventListener("click", () => applyUpgrade(btn.dataset.id));
+      });
+      upgradeOverlay.classList.add("show");
+    }
+
+    function applyUpgrade(id) {
+      if (state.mode !== "upgrade") return;
+      unlockAudio();
+      SFX.upgrade();
+      const item = UPGRADE_POOL.find(u => u.id === id);
+      if (item) {
+        state.relics[item.name] = (state.relics[item.name] || 0) + 1;
+      }
+      if (id === "damage") state.damageBoost *= 1.15;
+      else if (id === "speed") state.speedBoost *= 1.12;
+      else if (id === "repair") {
+        state.core = Math.min(state.maxCore, state.core + 22);
+        state.coins += 14;
+      } else if (id === "chain") state.chainLevel += 1;
+      else if (id === "crit") state.critChance = Math.min(0.65, state.critChance + 0.12);
+      else if (id === "splash") state.splashLevel += 1;
+      else if (id === "emp") {
+        state.empCooldownMax = Math.max(4, state.empCooldownMax * 0.78);
+        state.empDmgMul *= 1.4;
+        state.empCooldown = Math.min(state.empCooldown, state.empCooldownMax);
+      } else if (id === "airdrop") {
+        state.coins += 50;
+        deployTower(-1, 2, true);
+      } else if (id === "pierce") {
+        state.pierceBonus += 1;
+        state.damageBoost *= 1.15;
+      } else if (id === "orbital") {
+        state.orbitalLevel += 1;
+      }
+
+      upgradeOverlay.classList.remove("show");
+      state.mode = "playing";
+      startWave(state.wave + 1);
+    }
+
+    // ==================== Start / Pause / Game Over ====================
+    function startGame() {
+      cancelDrag();
+      unlockAudio();
+      state = createInitialState();
+      state.mode = "playing";
+      mainOverlay.classList.remove("show");
+      upgradeOverlay.classList.remove("show");
+      pauseBtn.textContent = "Ⅱ";
+      submitBtn.disabled = false;
+      submitState.textContent = "";
+
+      // Start with 1 free Lv.1 turret so the arena feels alive immediately
+      deployTower(0, 1, true);
+      startWave(1);
+      updateHUD();
     }
 
     function togglePause() {
-      if (state.mode === "running") {
+      if (state.mode === "playing") {
+        cancelDrag();
         state.mode = "paused";
+        pauseBtn.textContent = "▶";
+        showBanner("已暂停 · 点击继续", "", 999);
       } else if (state.mode === "paused") {
-        state.mode = "running";
-        lastTime = performance.now();
+        state.mode = "playing";
+        pauseBtn.textContent = "Ⅱ";
+        state.bannerTimer = 0;
+        statusEl.classList.remove("show");
       }
-      updateHud();
+      updateHUD();
     }
 
-    function applyUpgrade(type) {
-      if (type === "damage") state.damageBoost *= 1.12;
-      if (type === "speed") state.speedBoost *= 1.10;
-      if (type === "repair") {
-        state.core = Math.min(100, state.core + 20);
-        state.coins += 12;
-      }
-      startWave();
+    function triggerGameOver() {
+      state.mode = "over";
+      mainOverlay.classList.add("show");
+      modalTitle.textContent = "星核防线失守";
+      modalSub.textContent = "指挥官，敌潮突破了最终护盾，可以上传战绩或立刻重开。";
+      featurePills.style.display = "none";
+      resultGrid.style.display = "grid";
+      resWave.textContent = formatStage(state.wave);
+      resStreak.textContent = String(state.maxStreak);
+      resScore.textContent = String(state.score);
+      submitBox.classList.add("show");
+      try {
+        nameInput.value = localStorage.getItem("mergeDefenseName") || "";
+      } catch (_) {}
+      mainAction.textContent = "再次出击";
+      updateHUD();
     }
 
-    function gameOver() {
-      state.mode = "gameover";
-      state.enemies = [];
-      state.bullets = [];
-      state.selected = -1;
-      mainTitle.textContent = "城墙失守";
-      mainText.textContent = "你守到了第 " + Math.ceil(state.wave / 3) + "-" + ((state.wave - 1) % 3 + 1) + " 关，获得 " + state.score + " 分。";
-      mainAction.textContent = "再守一次";
-      nameInput.value = localStorage.getItem("mergeDefenseName") || "";
-      scoreForm.hidden = false;
-      mainOverlay.hidden = false;
-      updateHud();
+    // ==================== Supabase Leaderboard ====================
+    let resumeAfterBoard = false;
+    let boardRequest = 0;
+    async function loadLeaderboard() {
+      if (leaderboardOverlay.classList.contains("show")) return;
+      const request = ++boardRequest;
+      resumeAfterBoard = state.mode === "playing";
+      if (resumeAfterBoard) togglePause();
+      leaderboardOverlay.classList.add("show");
+      leaderboardList.innerHTML = `<li class="lb-empty">正在读取星际战报...</li>`;
+      try {
+        const data = await scoreRequest("?select=name,score,wave,created_at&order=score.desc,wave.desc&limit=10");
+        if (request !== boardRequest) return;
+        if (!data || !data.length) {
+          leaderboardList.innerHTML = `<li class="lb-empty">暂无记录，快来争当第一位指挥官！</li>`;
+          return;
+        }
+        leaderboardList.innerHTML = data.map((row, idx) => `
+          <li class="lb-item ${idx < 3 ? "top" : ""}">
+            <span class="lb-rank">#${idx + 1}</span>
+            <span class="lb-name">${escapeHtml(row.name || "匿名指挥官")}</span>
+            <span class="lb-meta">${formatStage(row.wave || 1)}</span>
+            <span class="lb-score">${row.score ?? 0}</span>
+          </li>
+        `).join("");
+      } catch (_) {
+        if (request !== boardRequest) return;
+        leaderboardList.innerHTML = `<li class="lb-empty">排行榜加载失败，请稍后重试。</li>`;
+      }
     }
 
     async function submitScore() {
       if (state.scoreSubmitted) return;
-      const name = nameInput.value.trim().slice(0, 20);
+      const name = (nameInput.value || "").trim().slice(0, 20);
       if (!name) {
         submitState.textContent = "请先输入昵称";
-        nameInput.focus();
         return;
       }
-      const sb = getClient();
-      if (!sb) {
-        submitState.textContent = "排行榜服务加载失败，请检查网络";
-        return;
-      }
+      try { localStorage.setItem("mergeDefenseName", name); } catch (_) {}
+      const run = state;
       submitBtn.disabled = true;
-      submitState.textContent = "正在提交...";
-      const { error } = await sb.from(SCORE_TABLE).insert({
-        name,
-        score: state.score,
-        wave: Math.max(1, state.wave)
-      });
-      if (error) {
-        submitState.textContent = "提交失败：" + error.message;
+      submitState.textContent = "正在提交战绩...";
+      try {
+        await scoreRequest("", {
+          name,
+          score: state.score,
+          wave: state.wave
+        });
+        if (run !== state) return;
+        state.scoreSubmitted = true;
+        submitState.textContent = "✓ 已成功上传至全服排行榜！";
+      } catch (_) {
+        if (run !== state) return;
         submitBtn.disabled = false;
-        return;
+        submitState.textContent = "提交失败，请检查网络后再试";
       }
-      localStorage.setItem("mergeDefenseName", name);
-      state.scoreSubmitted = true;
-      submitBtn.textContent = "已提交";
-      submitState.textContent = "成绩已进入公共排行榜";
     }
 
-    function escapeHtml(value) {
-      return String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
-      })[char]);
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
     }
 
-    async function loadLeaderboard() {
-      leaderboardList.innerHTML = '<li><span class="player">加载中...</span></li>';
-      const sb = getClient();
-      if (!sb) {
-        leaderboardList.innerHTML = '<li><span class="player">排行榜服务加载失败</span></li>';
-        return;
-      }
-      const { data, error } = await sb
-        .from(SCORE_TABLE)
-        .select("name,score,wave,created_at")
-        .order("score", { ascending: false })
-        .order("wave", { ascending: false })
-        .limit(10);
-      if (error) {
-        leaderboardList.innerHTML = '<li><span class="player">读取失败：' + escapeHtml(error.message) + '</span></li>';
-        return;
-      }
-      if (!data || !data.length) {
-        leaderboardList.innerHTML = '<li><span class="player">还没有成绩，等你拿下第一名</span></li>';
-        return;
-      }
-      leaderboardList.innerHTML = data.map((row, index) =>
-        '<li><span class="rank">' + (index + 1) + '</span>' +
-        '<span class="player">' + escapeHtml(row.name) + '</span>' +
-        '<span class="result">' + row.score + '<small>第 ' + Math.ceil(row.wave / 3) + '-' + ((row.wave - 1) % 3 + 1) + ' 关</small></span></li>'
-      ).join("");
-    }
-
-    canvas.addEventListener("pointerdown", event => {
-      if (state.mode !== "running" && state.mode !== "paused") return;
+    // ==================== Pointer / Touch Input ====================
+    function getPointerPos(ev) {
       const rect = canvas.getBoundingClientRect();
-      const x = (event.clientX - rect.left) * (width / rect.width);
-      const y = (event.clientY - rect.top) * (height / rect.height);
-      const index = slotAt(x, y);
-      if (index >= 0) handleSlot(index);
-    });
+      return {
+        x: ev.clientX - rect.left,
+        y: ev.clientY - rect.top
+      };
+    }
 
-    buyBtn.addEventListener("click", () => buyTower());
-    sellBtn.addEventListener("click", sellSelected);
-    pauseBtn.addEventListener("click", togglePause);
-    mainAction.addEventListener("click", resetGame);
-    submitBtn.addEventListener("click", submitScore);
-    document.querySelectorAll(".upgrade").forEach(button => {
-      button.addEventListener("click", () => applyUpgrade(button.dataset.upgrade));
-    });
-    document.getElementById("leaderboardBtn").addEventListener("click", () => {
-      resumeAfterLeaderboard = state.mode === "running";
-      if (resumeAfterLeaderboard) state.mode = "paused";
-      updateHud();
-      leaderboardOverlay.hidden = false;
-      loadLeaderboard();
-    });
-    document.getElementById("closeLeaderboard").addEventListener("click", () => {
-      leaderboardOverlay.hidden = true;
-      if (resumeAfterLeaderboard && state.mode === "paused") {
-        state.mode = "running";
-        lastTime = performance.now();
+    function findSlotAt(x, y) {
+      for (let i = 0; i < MAX_SLOTS; i++) {
+        const p = slotPosition(i);
+        if (Math.hypot(x - p.x, y - p.y) <= p.r * 1.15) return i;
       }
-      resumeAfterLeaderboard = false;
-      updateHud();
-    });
-    window.addEventListener("resize", resize);
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && state.mode === "running") togglePause();
+      return -1;
+    }
+
+    let pointerDownSlot = -1;
+    let pointerStartPos = { x: 0, y: 0 };
+
+    canvas.addEventListener("pointerdown", ev => {
+      if (state.mode !== "playing" || !ev.isPrimary) return;
+      unlockAudio();
+      const pos = getPointerPos(ev);
+      const idx = findSlotAt(pos.x, pos.y);
+      canvas.setPointerCapture(ev.pointerId);
+      pointerDownSlot = idx;
+      pointerStartPos = pos;
+      if (idx >= 0 && state.towers[idx]) {
+        state.dragPos = pos;
+      }
     });
 
-    resize();
-    updateHud();
-    lastTime = performance.now();
-    requestAnimationFrame(loop);
+    canvas.addEventListener("pointermove", ev => {
+      if (!ev.isPrimary) return;
+      const pos = getPointerPos(ev);
+      state.hoverSlot = findSlotAt(pos.x, pos.y);
+      if (pointerDownSlot >= 0 && state.towers[pointerDownSlot]) {
+        if (Math.hypot(pos.x - pointerStartPos.x, pos.y - pointerStartPos.y) > 8) {
+          state.dragSlot = pointerDownSlot;
+          state.dragPos = pos;
+        }
+      }
+    });
+
+    canvas.addEventListener("pointerup", ev => {
+      if (!ev.isPrimary) return;
+      if (state.mode !== "playing") return;
+      const pos = getPointerPos(ev);
+      const dropIdx = findSlotAt(pos.x, pos.y);
+
+      if (state.dragSlot >= 0) {
+        if (dropIdx >= 0 && dropIdx !== state.dragSlot) {
+          if (state.towers[dropIdx]) {
+            mergeTowers(state.dragSlot, dropIdx);
+          } else {
+            // Move tower to empty slot
+            state.towers[dropIdx] = state.towers[state.dragSlot];
+            state.towers[state.dragSlot] = null;
+            state.selectedSlot = dropIdx;
+            SFX.deploy();
+          }
+        }
+        state.dragSlot = -1;
+        pointerDownSlot = -1;
+        updateHUD();
+        return;
+      }
+
+      // Click / Tap handling
+      if (dropIdx >= 0) {
+        const clickedTower = state.towers[dropIdx];
+        if (!clickedTower) {
+          // Click empty slot: deploy if enough coins
+          if (state.coins >= TOWER_COST) {
+            deployTower(dropIdx, 1, false);
+          } else {
+            state.selectedSlot = -1;
+          }
+        } else if (state.selectedSlot >= 0 && state.selectedSlot !== dropIdx) {
+          const prevTower = state.towers[state.selectedSlot];
+          if (prevTower && prevTower.level === clickedTower.level && prevTower.level < MAX_LEVEL) {
+            mergeTowers(state.selectedSlot, dropIdx);
+          } else {
+            state.selectedSlot = dropIdx;
+          }
+        } else {
+          state.selectedSlot = state.selectedSlot === dropIdx ? -1 : dropIdx;
+        }
+      } else {
+        state.selectedSlot = -1;
+      }
+      pointerDownSlot = -1;
+      updateHUD();
+    });
+
+    function cancelDrag() {
+      state.dragSlot = -1;
+      pointerDownSlot = -1;
+    }
+    canvas.addEventListener("pointercancel", cancelDrag);
+
+    // ==================== Buttons & Keys ====================
+    buyBtn.addEventListener("click", () => { unlockAudio(); buyOrForge(); });
+    empBtn.addEventListener("click", () => { unlockAudio(); triggerEMP(); });
+    sellBtn.addEventListener("click", () => { unlockAudio(); sellSelected(); });
+    mainAction.addEventListener("click", startGame);
+    pauseBtn.addEventListener("click", togglePause);
+    leaderboardBtn.addEventListener("click", loadLeaderboard);
+    closeLbBtn.addEventListener("click", () => {
+      leaderboardOverlay.classList.remove("show");
+      if (resumeAfterBoard && state.mode === "paused") togglePause();
+      resumeAfterBoard = false;
+    });
+    submitBtn.addEventListener("click", submitScore);
+
+    muteBtn.addEventListener("click", () => {
+      unlockAudio();
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? "🔇" : "🔊";
+      muteBtn.classList.toggle("muted", isMuted);
+      try { localStorage.setItem("mergeDefenseMuted", isMuted ? "1" : "0"); } catch (_) {}
+    });
+
+    window.addEventListener("keydown", ev => {
+      if (leaderboardOverlay.classList.contains("show")) return;
+      if (ev.code === "Space" && state.mode === "playing" && document.activeElement !== nameInput) {
+        ev.preventDefault();
+        triggerEMP();
+      } else if (ev.code === "KeyP" && (state.mode === "playing" || state.mode === "paused")) {
+        togglePause();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+      render();
+    });
+
+    // ==================== Loop ====================
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      update(dt);
+      render();
+      rafId = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("load", () => {
+      initStars();
+      resizeCanvas();
+      updateHUD();
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
+    });
   })();
   </script>
 </body>
 </html>
-
