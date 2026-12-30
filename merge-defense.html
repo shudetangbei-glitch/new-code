@@ -892,8 +892,9 @@
   <div id="leaderboardOverlay" class="overlay">
     <div class="modal">
       <h2 class="modal-title">全服指挥官榜</h2>
-      <p class="modal-sub">Supabase 公共排行榜 · 前 10 名</p>
+      <p class="modal-sub" id="boardStatus" role="status">全服前 10 名</p>
       <ol id="leaderboardList" class="lb-list"></ol>
+      <button id="retryBoard" class="btn" style="display:none">重新加载</button>
       <button id="closeLbBtn" class="btn">关闭</button>
     </div>
   </div>
@@ -906,9 +907,8 @@
     const SUPABASE_URL = "https://jgfixbzsnblfcomjmxuc.supabase.co";
     const SUPABASE_KEY = "sb_publishable_trShHiFmgx3kTz_1kZPKqQ_qzMbAQnl";
     const SCORE_TABLE = "merge_defense_scores";
-    async function scoreRequest(query, entry) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+    async function scoreRequest(query, entry, controller = new AbortController()) {
+      const timer = setTimeout(() => controller.abort(), entry ? 8000 : 15000);
       try {
         const response = await fetch(SUPABASE_URL + "/rest/v1/" + SCORE_TABLE + query, {
           method: entry ? "POST" : "GET",
@@ -916,7 +916,11 @@
           body: entry ? JSON.stringify(entry) : undefined,
           signal: controller.signal
         });
-        if (!response.ok) throw Error("Leaderboard " + response.status);
+        if (!response.ok) {
+          const error = new Error("Leaderboard " + response.status);
+          error.status = response.status;
+          throw error;
+        }
         return entry ? null : await response.json();
       } finally {
         clearTimeout(timer);
@@ -2506,32 +2510,74 @@
 
     // ==================== Supabase Leaderboard ====================
     let resumeAfterBoard = false;
-    let boardRequest = 0;
-    async function loadLeaderboard() {
+    const boardStatus = document.getElementById("boardStatus");
+    const retryBoard = document.getElementById("retryBoard");
+    const boardKey = "mergeDefenseTop10.v1";
+    let boardRequest = null;
+    let lastBoard = null;
+
+    function validScores(rows) {
+      return Array.isArray(rows) && rows.length <= 10 && rows.every(row =>
+        row && typeof row.name === "string" && Number.isFinite(row.score) && Number.isFinite(row.wave));
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(boardKey));
+      if (saved && Number.isFinite(saved.time) && validScores(saved.rows)) lastBoard = saved;
+    } catch (_) {}
+
+    function renderScores(rows) {
+      leaderboardList.innerHTML = rows.length ? rows.map((row, idx) => `
+        <li class="lb-item ${idx < 3 ? "top" : ""}">
+          <span class="lb-rank">#${idx + 1}</span>
+          <span class="lb-name">${escapeHtml(row.name || "匿名指挥官")}</span>
+          <span class="lb-meta">${formatStage(row.wave || 1)}</span>
+          <span class="lb-score">${row.score}</span>
+        </li>
+      `).join("") : '<li class="lb-empty">暂无记录，快来争当第一位指挥官！</li>';
+    }
+
+    function loadLeaderboard() {
       if (leaderboardOverlay.classList.contains("show")) return;
-      const request = ++boardRequest;
       resumeAfterBoard = state.mode === "playing";
       if (resumeAfterBoard) togglePause();
       leaderboardOverlay.classList.add("show");
-      leaderboardList.innerHTML = `<li class="lb-empty">正在读取星际战报...</li>`;
-      try {
-        const data = await scoreRequest("?select=name,score,wave,created_at&order=score.desc,wave.desc&limit=10");
-        if (request !== boardRequest) return;
-        if (!data || !data.length) {
-          leaderboardList.innerHTML = `<li class="lb-empty">暂无记录，快来争当第一位指挥官！</li>`;
+      refreshBoard();
+    }
+
+    async function refreshBoard() {
+      if (boardRequest) return;
+      retryBoard.style.display = "none";
+      const cached = lastBoard ? "上次更新 " + new Date(lastBoard.time).toLocaleString() + " · " : "";
+      if (lastBoard) renderScores(lastBoard.rows);
+      else leaderboardList.replaceChildren();
+      boardStatus.textContent = cached + "正在刷新排行榜…";
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        boardRequest = controller;
+        try {
+          const rows = await scoreRequest("?select=name,score,wave&order=score.desc,wave.desc&limit=10", null, controller);
+          if (boardRequest !== controller) return;
+          if (!validScores(rows)) throw new Error("Invalid leaderboard");
+          renderScores(rows);
+          lastBoard = { time: Date.now(), rows };
+          try { localStorage.setItem(boardKey, JSON.stringify(lastBoard)); } catch (_) {}
+          boardStatus.textContent = "全服前 10 名 · 刚刚更新";
+          boardRequest = null;
+          return;
+        } catch (error) {
+          if (boardRequest !== controller) return;
+          if (!attempt && (!error.status || error.status >= 500 || error.status === 408)) {
+            boardStatus.textContent = cached + "连接较慢，正在重试…";
+            await new Promise(resolve => setTimeout(resolve, 800));
+            if (boardRequest !== controller) return;
+            continue;
+          }
+          boardRequest = null;
+          boardStatus.textContent = cached + "暂时无法获取最新成绩";
+          retryBoard.style.display = "";
           return;
         }
-        leaderboardList.innerHTML = data.map((row, idx) => `
-          <li class="lb-item ${idx < 3 ? "top" : ""}">
-            <span class="lb-rank">#${idx + 1}</span>
-            <span class="lb-name">${escapeHtml(row.name || "匿名指挥官")}</span>
-            <span class="lb-meta">${formatStage(row.wave || 1)}</span>
-            <span class="lb-score">${row.score ?? 0}</span>
-          </li>
-        `).join("");
-      } catch (_) {
-        if (request !== boardRequest) return;
-        leaderboardList.innerHTML = `<li class="lb-empty">排行榜加载失败，请稍后重试。</li>`;
       }
     }
 
@@ -2677,7 +2723,10 @@
     mainAction.addEventListener("click", startGame);
     pauseBtn.addEventListener("click", togglePause);
     leaderboardBtn.addEventListener("click", loadLeaderboard);
+    retryBoard.addEventListener("click", refreshBoard);
     closeLbBtn.addEventListener("click", () => {
+      if (boardRequest) boardRequest.abort();
+      boardRequest = null;
       leaderboardOverlay.classList.remove("show");
       if (resumeAfterBoard && state.mode === "paused") togglePause();
       resumeAfterBoard = false;
