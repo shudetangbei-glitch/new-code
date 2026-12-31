@@ -45,6 +45,7 @@
   header { margin-bottom: 28px; }
   header h1 { font-size: 26px; margin: 0 0 6px; }
   header p { margin: 0; color: var(--muted); font-size: 14px; }
+  .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   h2 {
     font-size: 13px;
     font-weight: 600;
@@ -57,21 +58,27 @@
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 12px;
   }
-  a.app {
+  .app {
     display: flex;
-    gap: 14px;
+    gap: 10px;
     align-items: center;
-    padding: 14px 16px;
+    padding: 10px 10px 10px 14px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
+  }
+  a.app-link {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+    flex: 1;
     color: inherit;
     text-decoration: none;
-    transition: transform .15s, border-color .15s;
   }
-  a.app:hover, a.app:focus-visible { transform: translateY(-2px); border-color: var(--accent); outline: none; }
-  a.app:active { transform: scale(.98); }
+  .app:hover, .app:focus-within { border-color: var(--accent); }
+  a.app-link:active { transform: scale(.98); }
   .icon {
     flex: none;
     width: 44px; height: 44px;
@@ -82,34 +89,46 @@
   }
   .name { font-size: 16px; font-weight: 600; margin-bottom: 3px; }
   .desc { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .share-btn {
+    flex: none;
+    border-color: var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>贝的小应用</h1>
-    <p>点开就能玩、就能用，手机电脑都可以</p>
+    <div class="head-row">
+      <div>
+        <h1>贝的小应用</h1>
+        <p>点开就能玩、就能用，手机电脑都可以</p>
+      </div>
+      <button class="share-btn" type="button" data-share-url="" data-share-label="贝的小应用">分享</button>
+    </div>
   </header>
 
   <h2>小游戏</h2>
   <div class="grid">
-    <a class="app" href="wonder-estate.html"><span class="icon"><img src="icons/wonder-estate-192.png" alt="" width="44" height="44" style="display:block;border-radius:12px"></span><span><div class="name">奇境地产局</div><div class="desc">3D 空中城市，2～4 人联机或同屏</div></span></a>
-    <a class="app" href="star-raid.html"><span class="icon">🚀</span><span><div class="name">星际突围</div><div class="desc">3D 太空射击，升级战机闯关</div></span></a>
-    <a class="app" href="sokoban-3d.html"><span class="icon">📦</span><span><div class="name">方仓 · 机关浮岛</div><div class="desc">3D 推箱子解谜</div></span></a>
-    <a class="app" href="merge-defense.html"><span class="icon">🏰</span><span><div class="name">合成守城</div><div class="desc">部署、合成炮塔，守住敌潮</div></span></a>
-    <a class="app" href="gear-factory.html"><span class="icon">⚙️</span><span><div class="name">齿轮工厂</div><div class="desc">选对齿轮，把动力送到机器</div></span></a>
-    <a class="app" href="minesweeper.html"><span class="icon">💣</span><span><div class="name">扫雷</div><div class="desc">经典扫雷，带排行榜</div></span></a>
-    <a class="app" href="2048.html"><span class="icon">🔢</span><span><div class="name">2048</div><div class="desc">划动合并数字</div></span></a>
-    <a class="app" href="level-game.html"><span class="icon">🎯</span><span><div class="name">星点突围</div><div class="desc">点中星点，闯过五个关卡</div></span></a>
-    <a class="app" href="game.html"><span class="icon">⭐</span><span><div class="name">接住星光</div><div class="desc">30 秒接星星、躲陨石</div></span></a>
+    <div class="app"><a class="app-link" href="wonder-estate.html"><span class="icon"><img src="icons/wonder-estate-192.png" alt="" width="44" height="44" style="display:block;border-radius:12px"></span><span><div class="name">奇境地产局</div><div class="desc">3D 空中城市，2～4 人联机或同屏</div></span></a><button class="share-btn" type="button" data-share-url="wonder-estate.html" data-share-label="奇境地产局">分享</button></div>
+    <div class="app"><a class="app-link" href="star-raid.html"><span class="icon">🚀</span><span><div class="name">星际突围</div><div class="desc">3D 太空射击，升级战机闯关</div></span></a><button class="share-btn" type="button" data-share-url="star-raid.html" data-share-label="星际突围">分享</button></div>
+    <div class="app"><a class="app-link" href="sokoban-3d.html"><span class="icon">📦</span><span><div class="name">方仓 · 机关浮岛</div><div class="desc">3D 推箱子解谜</div></span></a><button class="share-btn" type="button" data-share-url="sokoban-3d.html" data-share-label="方仓 · 机关浮岛">分享</button></div>
+    <div class="app"><a class="app-link" href="merge-defense.html"><span class="icon">🏰</span><span><div class="name">合成守城</div><div class="desc">部署、合成炮塔，守住敌潮</div></span></a><button class="share-btn" type="button" data-share-url="merge-defense.html" data-share-label="合成守城">分享</button></div>
+    <div class="app"><a class="app-link" href="gear-factory.html"><span class="icon">⚙️</span><span><div class="name">齿轮工厂</div><div class="desc">选对齿轮，把动力送到机器</div></span></a><button class="share-btn" type="button" data-share-url="gear-factory.html" data-share-label="齿轮工厂">分享</button></div>
+    <div class="app"><a class="app-link" href="minesweeper.html"><span class="icon">💣</span><span><div class="name">扫雷</div><div class="desc">经典扫雷，带排行榜</div></span></a><button class="share-btn" type="button" data-share-url="minesweeper.html" data-share-label="扫雷">分享</button></div>
+    <div class="app"><a class="app-link" href="2048.html"><span class="icon">🔢</span><span><div class="name">2048</div><div class="desc">划动合并数字</div></span></a><button class="share-btn" type="button" data-share-url="2048.html" data-share-label="2048">分享</button></div>
+    <div class="app"><a class="app-link" href="level-game.html"><span class="icon">🎯</span><span><div class="name">星点突围</div><div class="desc">点中星点，闯过五个关卡</div></span></a><button class="share-btn" type="button" data-share-url="level-game.html" data-share-label="星点突围">分享</button></div>
+    <div class="app"><a class="app-link" href="game.html"><span class="icon">⭐</span><span><div class="name">接住星光</div><div class="desc">30 秒接星星、躲陨石</div></span></a><button class="share-btn" type="button" data-share-url="game.html" data-share-label="接住星光">分享</button></div>
   </div>
 
   <h2>小工具</h2>
   <div class="grid">
-    <a class="app" href="daily-cheer.html"><span class="icon">💌</span><span><div class="name">每日暖心话</div><div class="desc">每天一句暖心的话</div></span></a>
-    <a class="app" href="nearby.html"><span class="icon">📍</span><span><div class="name">附近推荐</div><div class="desc">吃饭、休闲、住宿，一键导航</div></span></a>
-    <a class="app" href="outfit-colors.html"><span class="icon">👗</span><span><div class="name">穿搭配色工具</div><div class="desc">选主色和风格，看搭配</div></span></a>
+    <div class="app"><a class="app-link" href="daily-cheer.html"><span class="icon">💌</span><span><div class="name">每日暖心话</div><div class="desc">每天一句暖心的话</div></span></a><button class="share-btn" type="button" data-share-url="daily-cheer.html" data-share-label="每日暖心话">分享</button></div>
+    <div class="app"><a class="app-link" href="nearby.html"><span class="icon">📍</span><span><div class="name">附近推荐</div><div class="desc">吃饭、休闲、住宿，一键导航</div></span></a><button class="share-btn" type="button" data-share-url="nearby.html" data-share-label="附近推荐">分享</button></div>
+    <div class="app"><a class="app-link" href="outfit-colors.html"><span class="icon">👗</span><span><div class="name">穿搭配色工具</div><div class="desc">选主色和风格，看搭配</div></span></a><button class="share-btn" type="button" data-share-url="outfit-colors.html" data-share-label="穿搭配色工具">分享</button></div>
   </div>
 </main>
+<script src="share-link.js"></script>
 </body>
 </html>
